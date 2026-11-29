@@ -51,6 +51,8 @@ import {
   parseWantingNote,
   parseServerMessage,
   parseWatchingNote,
+  parseSaidNote,
+  parseSayRefusal,
   type ClientMessage,
   type DirectoryMessage,
   type DirectoryRequest,
@@ -234,6 +236,7 @@ const appointmentConfig: AppointmentConfig = appointmentConfigJson;
 let appointment: { code: string; at: number; game: GameId | null } | null = null;
 const chatBox = el<HTMLElement>("chat");
 const chatInput = el<HTMLInputElement>("chat-input");
+const lobbyChatInput = el<HTMLInputElement>("lobby-chat-input");
 const voiceBox = el<HTMLElement>("voice");
 const voiceMic = el<HTMLButtonElement>("voice-mic");
 const voiceToggle = el<HTMLButtonElement>("voice-toggle");
@@ -438,11 +441,14 @@ function writeWords(): void {
     ["tabs", WORDS.game.tabs],
     ["chat", WORDS.chat.label],
     ["chat-input", WORDS.chat.say],
+    ["lobby-chat", WORDS.lobbyChat.label],
+    ["lobby-chat-input", WORDS.lobbyChat.say],
     ["table", WORDS.game.screen],
     ["game-menu", WORDS.menu.label],
   ];
   for (const [id, text] of labelled) el(id).setAttribute("aria-label", text);
   chatInput.placeholder = WORDS.chat.say;
+  lobbyChatInput.placeholder = WORDS.lobbyChat.say;
   inboxKey.placeholder = WORDS.inbox.key;
   inboxKey.setAttribute("aria-label", WORDS.inbox.key);
   quickButton.title = WORDS.entry.quickHint;
@@ -896,6 +902,8 @@ const chat = createChat(
       if (note.kind === "flagged") return WORDS.chat.who.flaggedNote(note.nick);
       if (note.kind === "voice-joined") return WORDS.voice.joined;
       if (note.kind === "voice-listen-only") return WORDS.voice.listenOnly;
+      if (note.kind === "lobby") return WORDS.lobbyChat.hint;
+      if (note.kind === "no-nick") return WORDS.lobbyChat.noNick;
       return WORDS.voice.notHere;
     },
     hidden: (from, who) => hiddenPeople.has(personKey(from, who)),
@@ -905,6 +913,77 @@ const chat = createChat(
     wholeLine: TOUCH,
   },
 );
+
+/**
+ * The speakers whose lines this page covers in the lobby's chat, by the
+ * number the directory gives each (`speakerOf`). For this page only, until
+ * it is loaded again: a number says nothing of who it is, and none is kept.
+ */
+const lobbyHidden = new Set<number>();
+/** Whether the lobby's chat is open on this page: it is while the list of rooms is listened to. */
+let lobbyChatOpen = false;
+
+/**
+ * The chat of the lobby: what the people looking at the list of rooms say to
+ * each other (`src/shared/lobby-chat.ts`). The same box and lines as a
+ * room's, said over the directory's connection under the name in the box
+ * over the rooms. It has no words that take one press, nobody to speak aside
+ * to and nobody to point out: a press of a speaker's name covers what they
+ * say on this page, and another shows it again.
+ */
+const lobbyChat = createChat(
+  { log: el<HTMLOListElement>("lobby-chat-log"), form: el<HTMLFormElement>("lobby-chat-form"), input: lobbyChatInput, button: el<HTMLButtonElement>("lobby-chat-send") },
+  {
+    maxLength: directoryConfig.chat.maxLength,
+    storagePrefix: storageKey("lobby-chat"),
+    // (the button says the one thing it does: with the box empty a press of it goes to the box)
+    labels: { send: WORDS.chat.send, quick: WORDS.chat.send },
+    quickAsked: () => lobbyChatInput.focus(),
+    send: (text) => {
+      const nick = normalizeNick(nickInput.value, config);
+      if (nick === null) {
+        nickInput.focus();
+        return "no-nick";
+      }
+      if (listSocket === null || listSocket.readyState !== WebSocket.OPEN) return false;
+      const request: DirectoryRequest = { type: "say", nick, text };
+      listSocket.send(JSON.stringify(request));
+      return true;
+    },
+    to: () => null,
+    sendQuick: () => false,
+    quickOf: () => "",
+    me: () => normalizeNick(nickInput.value, config) ?? "",
+    wordsOf(note) {
+      if (note.kind === "lobby") return WORDS.lobbyChat.hint;
+      if (note.kind === "no-nick") return WORDS.lobbyChat.noNick;
+      if (note.kind === "too-fast") return WORDS.chat.tooFast;
+      if (note.kind === "hid") return WORDS.chat.who.hid(note.nick);
+      if (note.kind === "shown") return WORDS.chat.who.shown(note.nick);
+      // (the one other note this chat is given: a line that could not be sent)
+      return WORDS.chat.notSent;
+    },
+    hidden: (from) => lobbyHidden.has(from),
+    hiddenLine: WORDS.chat.who.hiddenLine,
+    nameLabel: (who) => WORDS.lobbyChat.nameLabel(who),
+    picked: (from, who) => {
+      const hide = !lobbyHidden.has(from);
+      if (hide) lobbyHidden.add(from);
+      else lobbyHidden.delete(from);
+      lobbyChat.redraw();
+      lobbyChat.note({ kind: hide ? "hid" : "shown", nick: who });
+    },
+    wholeLine: TOUCH,
+  },
+);
+
+/** Opens the lobby's chat with what this tab heard there before, and says what it is where nothing has been said. */
+function openLobbyChat(): void {
+  if (lobbyChatOpen) return;
+  lobbyChatOpen = true;
+  lobbyChat.open("all");
+  if (!lobbyChat.noted("lobby")) lobbyChat.note({ kind: "lobby" });
+}
 
 /** How a player is named among those whose lines are covered: by their slot and the name they go by, so that whoever next takes the slot is not covered with them. */
 function personKey(slot: number, nick: string): string {
@@ -1997,6 +2076,10 @@ function watchRooms(): void {
       if (lobbyBarShown) lobbyBar();
       return;
     }
+    // a line said in the lobby, this page's own among them; or the word that the last one was said too soon
+    const line = parseSaidNote(event.data);
+    if (line !== null) return lobbyChat.said(line.nick, line.text, line.mine === true, undefined, line.who);
+    if (parseSayRefusal(event.data) !== null) return lobbyChat.note({ kind: "too-fast" });
     const message = parseDirectoryMessage(event.data);
     if (message === null) return;
     // A room that was not on the list before and can be joined is what someone left waiting in the lobby is
@@ -2053,6 +2136,8 @@ function watchRooms(): void {
     renderRooms();
     // a word sent on the connection that dropped is not going to be answered
     if (feedbackWait !== null) feedbackAnswered(false);
+    // nor is a line said in the lobby going to come back
+    lobbyChat.lost();
   });
 }
 
@@ -2514,6 +2599,9 @@ feedbackSend.addEventListener("click", sendFeedback);
 function unwatchRooms(): void {
   listSocket?.close();
   listSocket = null;
+  // the lobby's chat goes with its connection: what this tab heard is kept for when the lobby is back
+  lobbyChat.close();
+  lobbyChatOpen = false;
   // the hand was that connection's
   unaskOpen();
   myWant = null;
@@ -2699,6 +2787,7 @@ function showLobby(message = ""): void {
   calling = null;
   setTitle(SITE_TITLE);
   watchRooms();
+  openLobbyChat();
   // a row that was on its way in is a row like the others again
   renderRooms();
 }

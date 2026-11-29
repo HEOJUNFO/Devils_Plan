@@ -62,6 +62,10 @@ export const NEWS: NewsDay[] = [
     date: "2026-11-29",
     lines: [
       {
+        ko: "로비에 채팅이 생겼습니다. 방 목록 아래에 적으면 지금 로비를 보고 있는 모든 사람에게 닉네임과 함께 보입니다. 같이 할 사람을 찾을 때 써 보세요. 말은 저장되지 않아 나중에 온 사람에게는 보이지 않고, 이름을 누르면 그 사람의 말을 내 화면에서 숨길 수 있습니다.",
+        en: "The lobby has a chat. What you write under the list of rooms is shown, with your nickname, to everyone looking at the lobby now: a way to find someone to play with. Nothing said is kept, so whoever comes later does not see it, and pressing a name hides what that player says on your screen.",
+      },
+      {
         ko: `${FENCE.ko}: 혼자서도 시작할 수 있습니다. 방에 혼자 있을 때 「게임 시작」을 누르면 같은 문제를 혼자 풉니다. 통과하거나 20분이 지나면 끝나고, 혼자 한 판은 기록에 세지 않습니다. ${RECT.ko}와 ${CUBES.ko}는 전부터 혼자 시작할 수 있었습니다.`,
         en: `${FENCE.en}: one player can now start it alone. Press Start while you are alone in the room and the puzzle is yours to solve. It ends when you pass or after 20 minutes, and a game played alone is not counted in your record. ${RECT.en} and ${CUBES.en} could be started alone already.`,
       },

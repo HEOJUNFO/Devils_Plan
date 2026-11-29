@@ -34,7 +34,9 @@ rule's edge.
   the `words.ts` beside the screen; the room sends reasons, never sentences.
   `.claude/rules/languages.md`
 - **The lobby is a list of rooms** to join, with make-one and enter-a-code
-  ("내가말한로비는 여러방리스트가 있는 로비말한거야").
+  ("내가말한로비는 여러방리스트가 있는 로비말한거야"). Under the list, since
+  2026-11-29, a chat for whoever is looking at it ("만들어"):
+  `design/lobby-chat.md`
 - **Check what was changed, not everything**: the tests of the files touched,
   the screen touched, the type check. No whole suite. What was not checked
   is said. `.claude/rules/checks.md`

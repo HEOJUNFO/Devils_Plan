@@ -15,11 +15,15 @@ import {
   type DirectoryEntry,
 } from "../shared/directory";
 import chatConfig from "../shared/chat-config.json";
+import type { ChatPace } from "../shared/chat";
 import { faultText, parseFaultNote, type FaultNote } from "../shared/fault";
 import { normalizeFeedback, parseFlag, type Flag, type FlagConfig, type StoredWord } from "../shared/feedback";
 import { comingOf, mayAnswer, mayGiveAnother } from "../shared/going";
 import { isLang } from "../shared/lang";
 import { isGameId, type GameId } from "../shared/games";
+import { lobbyLine, paceSay, speakerOf } from "../shared/lobby-chat";
+import maskConfigJson from "../shared/mask-config.json";
+import type { MaskConfig } from "../shared/mask";
 import meetConfig from "../shared/meet-config.json";
 import { meetNear, type Meet, type MeetConfig } from "../shared/meet";
 import numbersConfig from "../shared/numbers-config.json";
@@ -35,6 +39,8 @@ import {
   type InboxAnswer,
   type NumbersAnswer,
   type OpeningNote,
+  type SaidNote,
+  type SayRefusal,
   type WantingNote,
   type WatchingNote,
 } from "../shared/protocol";
@@ -48,6 +54,7 @@ const rooms: RoomConfig = roomConfig;
 const numbers: NumbersConfig = numbersConfig;
 const meets: MeetConfig = meetConfig;
 const flags: FlagConfig = chatConfig.flag;
+const maskConfig: MaskConfig = maskConfigJson;
 
 /** The path a room reports to, the path it asks at whether one more room may be made, and the path it says at what happened in it that is counted by the day. */
 export const REPORT_PATH = "/report";
@@ -111,6 +118,8 @@ interface ViewerState {
    * came to its limit.
    */
   paced?: Record<string, Pace>;
+  /** How much this viewer has lately said in the lobby (`paceSay`), kept here for the same reason. */
+  said?: ChatPace;
 }
 
 /** `state` with the game under `key` set to `value`, or let go where that is `null`; everything else of it as it was. */
@@ -176,6 +185,15 @@ export class RoomDirectory extends Server<Env> {
    * held: past that the one written longest ago makes way.
    */
   private readonly senderPace = new Map<string, { pace: Pace; windowMs: number }>();
+  /**
+   * How much each speaker has lately said in the lobby (`takeSay`), by what
+   * their address is counted as, or by connection id where there is none.
+   * Forgotten in sleep, when what a connection has said is still kept with
+   * it (`ViewerState.said`). No more than `SENDERS_REMEMBERED` are held.
+   */
+  private readonly sayPace = new Map<string, ChatPace>();
+  /** The directory's own secret, which a speaker's number is made with (`speakerOf`); read from the store when first needed. */
+  private speakerSecret: string | null = null;
 
   /** Runs on first start and on every wake from hibernation. */
   onStart(): void {
@@ -216,6 +234,8 @@ export class RoomDirectory extends Server<Env> {
     // one row for each "I'll come" given for a meeting (`going.ts`): the meeting's start, the number the browser is known by, and
     // what its address is counted as (`keyOf`) where it came with one. Thrown away when the meeting is over.
     this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS going (meet INTEGER NOT NULL, who TEXT NOT NULL, key TEXT, PRIMARY KEY (meet, who))");
+    // the directory's own secrets by name: one, which the numbers speakers in the lobby are known by are made with (`speakerOf`). Nothing anyone said.
+    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS secrets (name TEXT PRIMARY KEY, v TEXT NOT NULL)");
     this.entries = new Map();
     const rows = this.ctx.storage.sql
       .exec<{ code: string; v: string; updated_at: number }>("SELECT code, v, updated_at FROM rooms")
@@ -244,7 +264,8 @@ export class RoomDirectory extends Server<Env> {
    * or their page said that something went wrong in it, which is kept too;
    * raised or lowered a hand for a game; said they will come to the next
    * meeting; or said whether their browser has come before, which is
-   * counted. Anything else a viewer sends is not read.
+   * counted; or said a line to everyone in the lobby, which is passed on
+   * and not kept. Anything else a viewer sends is not read.
    */
   async onMessage(connection: Connection<ViewerState>, message: WSMessage): Promise<void> {
     const request = parseDirectoryRequest(message);
@@ -254,6 +275,7 @@ export class RoomDirectory extends Server<Env> {
     if (request.type === "fault") return this.takeFault(connection, request, now);
     if (request.type === "inbox") return this.readInbox(connection, request, now);
     if (request.type === "numbers") return this.readNumbers(connection, request.key, now);
+    if (request.type === "say") return this.takeSay(connection, request, now);
     // A page of ours asks once for each game picked; one that is not may not make the directory sort without end.
     const paced = pace(this.showPace.get(connection.id), now, config.showLimit.burst, config.showLimit.windowSeconds);
     this.showPace.set(connection.id, paced.pace);
@@ -415,6 +437,64 @@ export class RoomDirectory extends Server<Env> {
     const told = this.watchingTold ?? noteOf([...viewers.filter((viewer) => viewer.id !== came?.id), ...(gone === null ? [] : [gone])]);
     this.watchingTold = data;
     for (const viewer of viewers) if (data !== told || viewer.id === came?.id) viewer.send(data);
+  }
+
+  /**
+   * Passes a line a viewer said on to everyone looking at the list, the
+   * speaker included (`lobby-chat.ts`). Nothing is kept: a line reaches
+   * whoever is here when it is said, and costs the directory no write. The
+   * name and the line are cleaned and cut, and the words strangers are not
+   * shown are covered in both, as in a room on the list. A speaker who
+   * talks too fast is told so and the line goes to nobody: counted by what
+   * their address is counted as, so that more tabs bring no more lines.
+   * With the line goes a number for its speaker (`speakerOf`), by which a
+   * page can cover what one speaker says; it is made with a secret of the
+   * directory's own, so that it tells nobody where the speaker comes from.
+   */
+  private async takeSay(connection: Connection<ViewerState>, request: Extract<DirectoryRequest, { type: "say" }>, now: number): Promise<void> {
+    const line = lobbyLine(request.nick, request.text, config.chat, rooms, maskConfig);
+    if (line === null) return;
+    const sender = connection.state?.from ?? connection.id;
+    // (the pace kept by sender is forgotten in sleep; what this connection has said is still with it)
+    const paced = paceSay(this.sayPace.get(sender) ?? connection.state?.said, now, config.chat);
+    this.sayPace.delete(sender);
+    this.sayPace.set(sender, paced.pace);
+    connection.setState({ ...(connection.state ?? {}), said: paced.pace });
+    if (this.sayPace.size > SENDERS_REMEMBERED) {
+      // those whose long window is over have nothing counted against them; past that, those written longest ago go
+      for (const [other, kept] of this.sayPace) if (now - kept.long.since >= config.chat.sustained.windowSeconds * 1000) this.sayPace.delete(other);
+      for (const other of this.sayPace.keys()) {
+        if (this.sayPace.size <= SENDERS_REMEMBERED) break;
+        this.sayPace.delete(other);
+      }
+    }
+    if (!paced.ok) {
+      const refusal: SayRefusal = { type: "not-said", reason: "too-fast" };
+      connection.send(JSON.stringify(refusal));
+      return;
+    }
+    const note: SaidNote = { type: "said", who: speakerOf(await this.speakerDigest(sender)), nick: line.nick, text: line.text, at: now };
+    const data = JSON.stringify(note);
+    const own = JSON.stringify({ ...note, mine: true } satisfies SaidNote);
+    for (const viewer of this.getConnections<ViewerState>()) viewer.send(viewer.id === connection.id ? own : data);
+  }
+
+  /**
+   * A digest of `sender` and the directory's secret, in hex: what a
+   * speaker's number is taken from. The secret is made the first time
+   * anyone speaks and kept, so that a speaker has one number through the
+   * directory's sleeps.
+   */
+  private async speakerDigest(sender: string): Promise<string> {
+    if (this.speakerSecret === null) {
+      const sql = this.ctx.storage.sql;
+      const kept = sql.exec<{ v: string }>("SELECT v FROM secrets WHERE name = 'speaker'").toArray()[0]?.v;
+      // (written once, the first time anyone speaks: nothing is waited for between the reading and the writing)
+      if (kept === undefined) sql.exec("INSERT INTO secrets (name, v) VALUES ('speaker', ?)", crypto.randomUUID());
+      this.speakerSecret = kept ?? sql.exec<{ v: string }>("SELECT v FROM secrets WHERE name = 'speaker'").one().v;
+    }
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${this.speakerSecret}:${sender}`));
+    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   }
 
   /**

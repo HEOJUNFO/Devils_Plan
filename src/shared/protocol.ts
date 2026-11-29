@@ -357,6 +357,11 @@ export interface NumbersAnswer {
  * With it, the language the page is shown in and whether it is pressed with
  * a finger (`CameHow`): both or neither, and a page of an older build says
  * neither.
+ *
+ * `say`: this viewer says a line to everyone looking at the list
+ * (`lobby-chat.ts`), under the name in their page's box. Passed on as a
+ * {@link SaidNote} and not kept; one said too soon after the speaker's last
+ * is answered with a {@link SayRefusal} instead.
  */
 export type DirectoryRequest =
   | { type: "show"; game: GameId | null }
@@ -368,7 +373,8 @@ export type DirectoryRequest =
   /** This viewer, whose hand is up for `game` with enough others, is about to open the room: answered with an {@link OpeningNote}. */
   | { type: "open"; game: GameId }
   | { type: "going"; meet: number; who: string; on: boolean }
-  | ({ type: "came"; since: Came } & Partial<CameHow>);
+  | ({ type: "came"; since: Came } & Partial<CameHow>)
+  | { type: "say"; nick: string; text: string };
 
 /**
  * The name a host's page showed in the slot it asks about (`host`, `kick`), where it sent one: the room does
@@ -628,6 +634,29 @@ export interface WatchingNote extends Watching {
 }
 
 /**
+ * Directory → client: a line someone said in the lobby (`lobby-chat.ts`),
+ * sent to everyone looking at the list when it is said and kept nowhere.
+ * `who` is the number the speaker is known by on the pages that hear them
+ * (`speakerOf`): what a page goes by to cover one speaker's lines, and
+ * nothing that says who they are. `mine` on the copy sent to the speaker.
+ */
+export interface SaidNote {
+  type: "said";
+  who: number;
+  nick: string;
+  text: string;
+  /** When the directory passed it on, in ms since the epoch. */
+  at: number;
+  mine?: true;
+}
+
+/** Directory → client: the line this viewer said was not passed on, because they are talking too fast. */
+export interface SayRefusal {
+  type: "not-said";
+  reason: PaceRefusal;
+}
+
+/**
  * How many hands are up in the lobby for each game (`want.ts`), sent to
  * everyone looking at the list whenever it changes, and to someone who has
  * just come where any are up.
@@ -692,6 +721,25 @@ export function parseWantingNote(raw: unknown): WantingNote | null {
   if (data === null || data.type !== "wanting") return null;
   const games = parseWanting(data.games);
   return games === null ? null : { type: "wanting", games };
+}
+
+/** Parses a line said in the lobby as the directory passes it on, returning `null` for anything else. */
+export function parseSaidNote(raw: unknown): SaidNote | null {
+  const data = parseObject(raw, Number.POSITIVE_INFINITY);
+  if (data === null || data.type !== "said") return null;
+  if (typeof data.who !== "number" || !Number.isSafeInteger(data.who) || data.who < 0) return null;
+  if (typeof data.nick !== "string" || data.nick === "" || typeof data.text !== "string" || data.text === "") return null;
+  if (typeof data.at !== "number" || !Number.isFinite(data.at)) return null;
+  const note: SaidNote = { type: "said", who: data.who, nick: data.nick, text: data.text, at: data.at };
+  if (data.mine === true) note.mine = true;
+  return note;
+}
+
+/** Parses the directory's word that a line said in the lobby was not passed on, returning `null` for anything else. */
+export function parseSayRefusal(raw: unknown): SayRefusal | null {
+  const data = parseObject(raw, Number.POSITIVE_INFINITY);
+  if (data === null || data.type !== "not-said" || data.reason !== "too-fast") return null;
+  return { type: "not-said", reason: "too-fast" };
 }
 
 /** Parses the directory's word on how many are looking at the list, returning `null` for anything else. */
@@ -781,6 +829,10 @@ export function parseDirectoryRequest(raw: unknown): DirectoryRequest | null {
     // how the page is read and pressed, where it says both: half of it is no use, and the word is still counted
     const how = isLang(data.lang) && typeof data.touch === "boolean" ? { lang: data.lang, touch: data.touch } : {};
     return { type: "came", since: data.since, ...how };
+  }
+  if (data.type === "say") {
+    // what the name and the line may be is the directory's to say (`lobbyLine`): here they are text, or the request is nothing
+    return typeof data.nick === "string" && typeof data.text === "string" ? { type: "say", nick: data.nick, text: data.text } : null;
   }
   if (data.type !== "show") return null;
   if (data.game !== null && !isGameId(data.game)) return null;

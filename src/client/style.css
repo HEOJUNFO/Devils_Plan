@@ -293,7 +293,8 @@ ul {
 #rooms.picking #rooms-note,
 #rooms.picking #meet,
 #rooms.picking #want,
-#rooms.picking #room-list {
+#rooms.picking #room-list,
+#rooms.picking #lobby-chat {
   display: none;
 }
 
@@ -440,6 +441,29 @@ ul {
 
 #rooms-note:empty {
   display: none;
+}
+
+/*
+ * What the people looking at the list say to each other: at the foot of the
+ * list, over the floor of the corridor. The rooms keep what is above it, and
+ * scroll there when they are more than it holds.
+ */
+#lobby-chat {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  height: 67px;
+  margin-top: auto;
+  padding: 2px 6px 3px;
+  border-top: 1px solid var(--line);
+  background: var(--night);
+}
+
+/* (a button a finger can press, and a box with larger letters, take more of it: the lines keep two) */
+:root.touch #lobby-chat {
+  height: 74px;
 }
 
 /* When people are asked to gather: one line over the rooms, the hour and the game in amber on the left and how long until then on the right; lit while the hour is on. */
@@ -967,7 +991,7 @@ button.choice[aria-pressed="true"] {
   display: none;
 }
 
-#chat-log {
+:is(#chat-log, #lobby-chat-log) {
   flex: 1;
   min-height: 0;
   overflow-x: hidden;
@@ -980,26 +1004,26 @@ button.choice[aria-pressed="true"] {
   scrollbar-width: thin;
 }
 
-#chat-log .who {
+:is(#chat-log, #lobby-chat-log) .who {
   color: var(--teal);
 }
 
-#chat-log .who.mine {
+:is(#chat-log, #lobby-chat-log) .who.mine {
   color: var(--amber);
 }
 
-#chat-log .note {
+:is(#chat-log, #lobby-chat-log) .note {
   color: var(--dim);
 }
 
 /* A line said aside, to one player or a few: quieter than one said to the room, its names as they are. */
-#chat-log .aside {
+:is(#chat-log, #lobby-chat-log) .aside {
   color: var(--bone-dim);
   font-style: italic;
 }
 
 /* Another player's name is a button (what can be done about them is behind it), and reads as the name it is. */
-#chat-log button.who {
+:is(#chat-log, #lobby-chat-log) button.who {
   display: inline;
   height: auto;
   min-width: 0;
@@ -1012,38 +1036,39 @@ button.choice[aria-pressed="true"] {
   cursor: pointer;
 }
 
-#chat-log button.who:hover,
-#chat-log button.who:focus-visible {
+:is(#chat-log, #lobby-chat-log) button.who:hover,
+:is(#chat-log, #lobby-chat-log) button.who:focus-visible {
   text-decoration: underline;
 }
 
 /* A line of someone whose lines this player covered: that they spoke, and no more. */
-#chat-log .hush,
-#chat-log .hush .who {
+:is(#chat-log, #lobby-chat-log) .hush,
+:is(#chat-log, #lobby-chat-log) .hush .who {
   color: var(--dim);
 }
 
 /* The player's own line, sent and not yet back from the room. */
-#chat-log .waiting {
+:is(#chat-log, #lobby-chat-log) .waiting {
   color: var(--dim);
 }
 
-#chat-log .waiting .who.mine {
+:is(#chat-log, #lobby-chat-log) .waiting .who.mine {
   color: var(--amber-dim);
 }
 
-#chat-form {
+:is(#chat-form, #lobby-chat-form) {
   display: flex;
   flex: none;
   gap: 2px;
 }
 
-#chat-form input {
+:is(#chat-form, #lobby-chat-form) input {
   flex: 1;
   min-width: 0;
 }
 
-#chat-input::placeholder {
+#chat-input::placeholder,
+#lobby-chat-input::placeholder {
   color: var(--dim);
 }
 
@@ -1906,7 +1931,8 @@ button.choice[aria-pressed="true"] {
 }
 
 /* The chat's button says one of two things, by whether its box is empty: it is as wide for either. */
-#chat-send {
+#chat-send,
+#lobby-chat-send {
   flex: none;
   width: 40px;
   padding: 0;
@@ -2054,7 +2080,7 @@ button.choice[aria-pressed="true"] {
 }
 
 :root.touch input,
-:root.touch #chat-log,
+:root.touch :is(#chat-log, #lobby-chat-log),
 :root.touch #room-code {
   -webkit-user-select: text;
   user-select: text;
@@ -2090,6 +2116,7 @@ button.choice[aria-pressed="true"] {
 
 :root.touch .panel button,
 :root.touch #chat-send,
+:root.touch #lobby-chat-send,
 :root.touch #rules-open,
 :root.touch #lang,
 :root.touch #rules-close {

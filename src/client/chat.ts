@@ -47,11 +47,13 @@ export type ChatNote =
   /** The host took back the time they had said the room's people meet, while it was still ahead. */
   | { kind: "when-off" }
   /** To the host, over the results of a game: how many have asked for another game as the room's next (`src/shared/wish.ts`). */
-  | { kind: "wishes"; count: number };
+  | { kind: "wishes"; count: number }
+  /** In the lobby's chat: what it is, before anything is said there (`lobby`); a line was not sent for want of a name to say it under (`no-nick`). */
+  | { kind: "lobby" | "no-nick" };
 
 /** The kinds of note that name a player, and those that do not. */
 const NAMED_NOTES: readonly string[] = ["came", "went", "host", "kicked", "out", "champion", "top", "hid", "shown", "flagged"];
-const PLAIN_NOTES: readonly string[] = ["not-sent", "too-fast", "voice-joined", "voice-listen-only", "voice-not-here", "first-time", "to-gone", "to-left", "knockout-on", "knockout-off", "knockout-again", "when-off"];
+const PLAIN_NOTES: readonly string[] = ["not-sent", "too-fast", "voice-joined", "voice-listen-only", "voice-not-here", "first-time", "to-gone", "to-left", "knockout-on", "knockout-off", "knockout-again", "when-off", "lobby", "no-nick"];
 
 /** One line as shown: something a player said, or a note from the page itself. */
 interface Line {
@@ -140,8 +142,8 @@ export function createChat(
     labels: { send: string; quick: string };
     /** The button was pressed with the box empty. */
     quickAsked(): void;
-    /** Sends a line; says whether it went. */
-    send(text: string): boolean;
+    /** Sends a line; says whether it went, or why it could not where that is not the connection: the kind of note that says so. */
+    send(text: string): boolean | "no-nick";
     /** The names of those the next line is said aside to, as they are put after the speaker's, or `null` when it is said to everyone. */
     to(): string | null;
     /** Sends one of the words that take one press; says whether it went. */
@@ -257,7 +259,8 @@ export function createChat(
     if (!typed()) return;
     // a line that did not go stays in the box, to be sent when it can
     const text = input.value.trim();
-    if (!options.send(input.value)) return add({ note: { kind: "not-sent" } });
+    const went = options.send(input.value);
+    if (went !== true) return add({ note: { kind: went === false ? "not-sent" : went } });
     fill("");
     onItsWay(text, row({ who: options.me(), text, mine: true, to: options.to() ?? undefined }));
   });

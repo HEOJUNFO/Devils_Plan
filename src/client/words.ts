@@ -554,6 +554,18 @@ const ko = {
     listenOnly: "마이크를 쓸 수 없어 듣기만 합니다. 브라우저의 마이크 권한을 확인해 주세요.",
     notHere: "이 방에서는 음성 채팅을 쓸 수 없습니다.",
   },
+  /** The chat of the lobby (`lobby-chat.ts`): said to whoever is looking at the list of rooms. */
+  lobbyChat: {
+    label: "로비 채팅",
+    /** In the empty box, 240 pixels. */
+    say: "로비에 있는 사람들에게 할 말",
+    /** The first line of the chat, before anyone has said anything: what it is, in one line of 270 pixels (that nothing is kept is in the notice of what is kept). */
+    hint: "지금 로비에 있는 사람에게만 보이는 채팅입니다",
+    /** A line was not sent: the box over the rooms has no name to say it under. */
+    noNick: "닉네임을 적어야 말할 수 있습니다.",
+    /** On a name in the chat: what a press of it does. */
+    nameLabel: (nick: string) => `${nick}: 눌러서 말을 숨기거나 다시 봅니다`,
+  },
   chat: {
     label: "채팅",
     say: "할 말",
@@ -1012,6 +1024,13 @@ const en: typeof ko = {
     },
     listenOnly: "No microphone could be used, so you only listen. Check the browser's microphone permission.",
     notHere: "This room has no voice chat.",
+  },
+  lobbyChat: {
+    label: "Lobby chat",
+    say: "Say something to the lobby",
+    hint: "Seen only by people in the lobby now",
+    noNick: "Enter a nickname to talk here.",
+    nameLabel: (nick) => `${nick}: press to hide what they say, or to see it again`,
   },
   chat: {
     label: "Chat",

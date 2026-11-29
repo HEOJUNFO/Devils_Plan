@@ -19,6 +19,8 @@ import {
   parseWantingNote,
   parseServerMessage,
   parseWatchingNote,
+  parseSaidNote,
+  parseSayRefusal,
 } from "../../../src/shared/protocol";
 
 /** A well-formed join request as the browser sends it. */
@@ -761,5 +763,34 @@ describe("parseWantingNote", () => {
     expect(parseWantingNote(JSON.stringify({ type: "watching", count: 2 }))).toBeNull();
     expect(parseWantingNote(JSON.stringify({ type: "wanting" }))).toBeNull();
     expect(parseWantingNote(JSON.stringify({ type: "wanting", games: [1] }))).toBeNull();
+  });
+});
+
+describe("what is said in the lobby, as it is sent", () => {
+  it("reads a viewer's line with the name it is said under, and nothing of one without both as text", () => {
+    expect(parseDirectoryRequest(JSON.stringify({ type: "say", nick: "판다", text: "오목 하실 분?" }))).toEqual({ type: "say", nick: "판다", text: "오목 하실 분?" });
+    expect(parseDirectoryRequest(JSON.stringify({ type: "say", nick: "판다" }))).toBeNull();
+    expect(parseDirectoryRequest(JSON.stringify({ type: "say", nick: 3, text: "안녕" }))).toBeNull();
+    // (what the line may be is the directory's to say: `lobbyLine`)
+    expect(parseDirectoryRequest(JSON.stringify({ type: "say", nick: "", text: "" }))).toEqual({ type: "say", nick: "", text: "" });
+  });
+
+  it("reads a line passed on: who by number and name, what, when, and whether it is the reader's own", () => {
+    const said = { type: "said", who: 77, nick: "판다", text: "안녕하세요", at: 1_700_000_000_000 };
+    expect(parseSaidNote(JSON.stringify(said))).toEqual(said);
+    expect(parseSaidNote(JSON.stringify({ ...said, mine: true }))).toEqual({ ...said, mine: true });
+    expect(parseSaidNote(JSON.stringify({ ...said, mine: "yes" }))).toEqual(said);
+    expect(parseSaidNote(JSON.stringify({ ...said, who: -1 }))).toBeNull();
+    expect(parseSaidNote(JSON.stringify({ ...said, who: 1.5 }))).toBeNull();
+    expect(parseSaidNote(JSON.stringify({ ...said, nick: "" }))).toBeNull();
+    expect(parseSaidNote(JSON.stringify({ ...said, text: 3 }))).toBeNull();
+    expect(parseSaidNote(JSON.stringify({ ...said, type: "chat" }))).toBeNull();
+    expect(parseSaidNote("not json")).toBeNull();
+  });
+
+  it("reads that a line was not passed on because its speaker talks too fast", () => {
+    expect(parseSayRefusal(JSON.stringify({ type: "not-said", reason: "too-fast" }))).toEqual({ type: "not-said", reason: "too-fast" });
+    expect(parseSayRefusal(JSON.stringify({ type: "not-said", reason: "other" }))).toBeNull();
+    expect(parseSayRefusal(JSON.stringify({ type: "said" }))).toBeNull();
   });
 });

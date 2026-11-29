@@ -11,6 +11,7 @@
 import type { FaultConfig } from "./fault";
 import type { FeedbackConfig } from "./feedback";
 import type { GoingConfig } from "./going";
+import type { LobbyChatConfig } from "./lobby-chat";
 import { GAME_IDS, isGameId, type GameId } from "./games";
 import {
   capacityOf,
@@ -60,6 +61,8 @@ export interface DirectoryConfig {
   watchingMost: number;
   /** A word given for the next meeting, "I'll come": how many from one address, and how many are told (`going.ts`). */
   going: GoingConfig;
+  /** What is said in the lobby: how long a line may be and how fast one speaker may talk (`lobby-chat.ts`). */
+  chat: LobbyChatConfig;
   /**
    * How many times one sender's hand going up for a game is counted in the
    * day's numbers within one window: once for each game there is, which is

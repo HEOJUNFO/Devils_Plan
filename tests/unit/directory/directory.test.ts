@@ -76,6 +76,7 @@ function directoryConfig(overrides: Partial<DirectoryConfig> = {}): DirectoryCon
     maxStored: 5,
     staleHours: 2,
     showLimit: { burst: 3, windowSeconds: 10 },
+    chat: { maxLength: 80, burst: 3, windowSeconds: 10, sustained: { burst: 12, windowSeconds: 120 } },
     feedback: { maxLength: 40, viewerLimit: { burst: 2, windowSeconds: 60 }, dayLimit: 5, keep: 5, readLimit: { burst: 2, windowSeconds: 60 } },
     faults: { messageLength: 40, frames: 2, each: 2, senderLimit: { burst: 2, windowSeconds: 60 }, dayLimit: 5, keep: 3, ignore: [] },
     makeLimits: MAKE_LIMITS,

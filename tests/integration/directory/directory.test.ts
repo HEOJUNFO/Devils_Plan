@@ -13,6 +13,7 @@ import {
   type ComingNote,
   type DirectoryMessage,
   type DirectoryRequest,
+  type SaidNote,
   type WantingNote,
   type WatchingNote,
 } from "../../../src/shared/protocol";
@@ -62,6 +63,22 @@ class Viewer extends Inbox<DirectoryMessage> {
       const room = message.rooms.find((listed) => listed.code === code);
       if (match(room)) return room;
     }
+  }
+
+  /** Says a line to everyone looking at the list, under the name `nick`, as the lobby's chat does. */
+  say(nick: string, text: string): void {
+    const request: DirectoryRequest = { type: "say", nick, text };
+    this.ws.send(JSON.stringify(request));
+  }
+
+  /** The lines said in the lobby that the directory has passed on to this viewer, oldest first. */
+  said(): SaidNote[] {
+    return this.raw.map((text) => JSON.parse(text) as { type: string }).filter((message): message is SaidNote => message.type === "said");
+  }
+
+  /** How many times the directory has told this viewer that a line of theirs was said too soon. */
+  notSaid(): number {
+    return this.raw.filter((text) => (JSON.parse(text) as { type: string }).type === "not-said").length;
   }
 
   /** Asks for the rooms of `game` only, or of every game, as the lobby does when a game is picked. */
@@ -1974,5 +1991,84 @@ describe("RoomDirectory: words given for the next meeting", () => {
     expect(b.told()).toHaveLength(1);
     a.close();
     b.close();
+  });
+});
+
+describe("RoomDirectory: what is said in the lobby", () => {
+  // (written without having been run: nothing under tests/integration is run on the machine it was written on)
+  /** The lines `viewer` has heard that say `text`: the directory is one for every test, and each looks at its own lines. */
+  const heard = (viewer: Viewer, text: string): SaidNote[] => viewer.said().filter((line) => line.text === text);
+
+  it("passes a line on to everyone looking, the speaker's own copy marked as theirs, and keeps none for whoever comes later", async () => {
+    const speaker = await watch("203.0.113.61");
+    const other = await watch("203.0.113.62");
+
+    speaker.say("  반짝이는   판다 ", "오목 하실 분 61");
+
+    await vi.waitFor(() => expect(heard(other, "오목 하실 분 61")).toHaveLength(1));
+    await vi.waitFor(() => expect(heard(speaker, "오목 하실 분 61")).toHaveLength(1));
+    const [theirs] = heard(other, "오목 하실 분 61");
+    const [own] = heard(speaker, "오목 하실 분 61");
+    expect(theirs).toMatchObject({ type: "said", nick: "반짝이는 판다" });
+    expect(theirs.mine).toBeUndefined();
+    expect(own).toMatchObject({ nick: "반짝이는 판다", who: theirs.who, mine: true });
+    // someone who comes afterwards is sent the list, and nothing of what was said before
+    const late = await watch("203.0.113.63");
+    await late.next();
+    expect(late.said()).toEqual([]);
+    for (const viewer of [speaker, other, late]) viewer.close();
+  });
+
+  it("gives one speaker one number through their lines, and another speaker another", async () => {
+    const a = await watch("203.0.113.64");
+    const b = await watch("203.0.113.65");
+
+    a.say("가", "첫 줄 64");
+    a.say("가", "둘째 줄 64");
+    b.say("나", "다른 사람 65");
+
+    await vi.waitFor(() => expect(heard(a, "다른 사람 65")).toHaveLength(1));
+    await vi.waitFor(() => expect(heard(b, "둘째 줄 64")).toHaveLength(1));
+    const [first] = heard(b, "첫 줄 64");
+    const [second] = heard(b, "둘째 줄 64");
+    const [others] = heard(a, "다른 사람 65");
+    expect(second.who).toBe(first.who);
+    expect(others.who).not.toBe(first.who);
+    a.close();
+    b.close();
+  });
+
+  it("tells a speaker who talks too fast so, and passes that line on to nobody", async () => {
+    const speaker = await watch("203.0.113.66");
+    const other = await watch("203.0.113.67");
+    const { burst } = directoryConfig.chat;
+
+    for (let i = 0; i <= burst; i++) speaker.say("빠른 사람", `도배 66 ${i}`);
+
+    await vi.waitFor(() => expect(speaker.notSaid()).toBe(1));
+    await vi.waitFor(() => expect(heard(other, `도배 66 ${burst - 1}`)).toHaveLength(1));
+    expect(heard(other, `도배 66 ${burst}`)).toEqual([]);
+    expect(heard(speaker, `도배 66 ${burst}`)).toEqual([]);
+    // a second connection from the same address is the same speaker: it has no lines of its own to say
+    const again = await watch("203.0.113.66");
+    again.say("빠른 사람", "또 66");
+    await vi.waitFor(() => expect(again.notSaid()).toBe(1));
+    expect(heard(other, "또 66")).toEqual([]);
+    for (const viewer of [speaker, other, again]) viewer.close();
+  });
+
+  it("passes on nothing of a line with no name or no words, and covers the words strangers are not shown", async () => {
+    const speaker = await watch("203.0.113.68");
+    const other = await watch("203.0.113.69");
+
+    speaker.say("", "이름 없는 줄 68");
+    speaker.say("이름", "   ");
+    speaker.say("이름", "끝 68");
+
+    await vi.waitFor(() => expect(heard(other, "끝 68")).toHaveLength(1));
+    expect(heard(other, "이름 없는 줄 68")).toEqual([]);
+    expect(other.said().filter((line) => line.nick === "이름")).toHaveLength(1);
+    speaker.close();
+    other.close();
   });
 });

@@ -44,6 +44,14 @@
         <button id="want" type="button" class="room-row" hidden><span class="room-host"></span><span class="room-count"></span></button>
         <p id="rooms-note" role="status"></p>
         <ol id="room-list"></ol>
+        <!-- What the people looking at the list say to each other (`src/shared/lobby-chat.ts`): passed on by the directory, kept nowhere. -->
+        <section id="lobby-chat">
+          <ol id="lobby-chat-log" aria-live="polite"></ol>
+          <form id="lobby-chat-form">
+            <input id="lobby-chat-input" type="text" autocomplete="off" enterkeyhint="send" />
+            <button id="lobby-chat-send" type="submit"></button>
+          </form>
+        </section>
       </section>
 
       <main id="entry" class="panel">
