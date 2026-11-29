@@ -472,5 +472,5 @@ production/qa/evidence/   # 화면을 바꿀 때마다 남긴 스크린샷
 - 코드: MIT. [LICENSE](LICENSE) 참고 (템플릿의 저작권 표시 포함)
 - 글꼴: [Galmuri11](https://github.com/quiple/galmuri), SIL Open Font License 1.1 ([`assets/fonts/Galmuri11-LICENSE.txt`](assets/fonts/Galmuri11-LICENSE.txt)). 페이지가 처음 받는 것은 자주 쓰는 글자 2,921자만 추린 사본(`assets/fonts/Galmuri11-common.woff2`, 54 KB)이고, 거기 없는 글자가 화면에 나올 때만 전체 글꼴(505 KB)을 받습니다
 - 픽셀 이펙트: [pixelfx](https://github.com/patch-gg/pixelfx), MIT ([`vendor/pixelfx/LICENSE`](vendor/pixelfx/LICENSE))
-- 국기 그림(만국기): [flag-icons](https://github.com/lipis/flag-icons) 7.6.0, MIT ([`assets/flags/flag-icons-LICENSE.txt`](assets/flags/flag-icons-LICENSE.txt)). 유엔 회원국 193개국의 국기를 44×33 픽셀, 12색 이하로 줄여 한 장(`public/flags-v1.png`)에 모았습니다 (`tools/flag-sprite.mjs`)
+- 국기 그림(만국기): [flag-icons](https://github.com/lipis/flag-icons) 7.6.0, MIT ([`assets/flags/flag-icons-LICENSE.txt`](assets/flags/flag-icons-LICENSE.txt)). 유엔 회원국 193개국의 국기를 44×33 픽셀, 12색 이하로 줄여 한 장(`public/flags-v1.png`)에 모았습니다 (`tools/flag-sprite.mjs`). 지나가는 큰 국기는 같은 그림을 176×132 픽셀, 32색 이하로 그린 다른 한 장(`public/flags-big-v1.webp`)에서 그립니다
 - 낱말의 유사도 표(히든 워드): 낱말 목록과 뜻풀이는 Claude가 쓴 것이고 (`tools/hidden-word/`), 벡터는 [KURE-v1](https://huggingface.co/nlpai-lab/KURE-v1) (MIT)로 한 번 계산했습니다. 모델은 싣지 않고 계산한 표만 싣습니다 (`src/shared/games/hidden-word/lexicon-ko.json`, 2.75 MB)

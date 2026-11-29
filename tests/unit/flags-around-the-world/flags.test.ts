@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import flagsJson from "../../../src/shared/games/flags-around-the-world/flags.json";
-import { FLAG_CELL, FLAG_IDS, FLAG_SHEET, FLAG_TWINS, flagSpot, isFlag, twinsOf } from "../../../src/shared/games/flags-around-the-world/flags";
+import { FLAG_BIG_CELL, FLAG_BIG_SHEET, FLAG_CELL, FLAG_IDS, FLAG_SHEET, FLAG_TWINS, flagBigSpot, flagSpot, isFlag, twinsOf } from "../../../src/shared/games/flags-around-the-world/flags";
 
 describe("the flags of 만국기", () => {
   it("are those of the 193 member states of the United Nations, each once, by two letters", () => {
@@ -22,6 +22,17 @@ describe("the flags of 만국기", () => {
     expect(FLAG_SHEET).toBe("/flags-v1.png");
     const last = flagSpot(FLAG_IDS[FLAG_IDS.length - 1]);
     expect(last).toEqual([((FLAG_IDS.length - 1) % flagsJson.columns) * 44, Math.floor((FLAG_IDS.length - 1) / flagsJson.columns) * 33]);
+  });
+
+  it("have a cell four times as large each way on a second sheet, laid out as the first", () => {
+    // (a player wrote that the flags came out broken: the flag on show was the small picture made four times as large)
+    expect(FLAG_BIG_CELL).toEqual([FLAG_CELL[0] * 4, FLAG_CELL[1] * 4]);
+    expect(FLAG_BIG_SHEET).toBe("/flags-big-v1.webp");
+    expect(flagBigSpot(FLAG_IDS[0])).toEqual([0, 0]);
+    expect(flagBigSpot(FLAG_IDS[1])).toEqual([176, 0]);
+    expect(flagBigSpot(FLAG_IDS[flagsJson.columns])).toEqual([0, 132]);
+    expect(flagBigSpot("zz")).toBeNull();
+    for (const id of FLAG_IDS) expect(flagBigSpot(id)).toEqual(flagSpot(id)?.map((each) => each * 4));
   });
 
   it("name the pairs that look the same, each flag in one pair at most", () => {

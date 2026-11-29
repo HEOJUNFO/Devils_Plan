@@ -118,6 +118,15 @@ const ko = {
     markedForThem: "선택 플레이어의 시간이 지나 방이 세 점을 골랐습니다",
     betForYou: "시간이 지나 점마다 1포인트를 걸었습니다",
     placed: (mine: number, all: number) => `돌이 착수되었습니다 · ${all}점 가운데 ${mine}점이 내 돌`,
+    /** The stones placed in a round the room bet for this player. */
+    placedForYou: (mine: number, all: number) => `시간이 지나 1포인트씩 걸렸습니다 · ${all}점 가운데 ${mine}점이 내 돌`,
+    /** What the player had written was sent for them as the time ended. */
+    autoBet: "시간이 다 되어 적어 둔 포인트를 제출했습니다",
+    /** The stones placed in a round whose bets were sent so. */
+    placedAuto: (mine: number, all: number) => `시간이 다 되어 적어 둔 대로 제출했습니다 · ${all}점 가운데 ${mine}점이 내 돌`,
+    autoMarked: "시간이 다 되어 고른 세 점을 확정했습니다",
+    /** A digit typed after a number that the player's points do not reach. */
+    typedOver: "가진 포인트보다 많습니다 · 다른 점은 ← →, 지우기는 Backspace",
     marksFull: (spots: number) => `${spots}점을 모두 골랐습니다. 바꾸려면 고른 점을 다시 누르세요`,
     marksShort: (left: number) => `${left}점을 더 골라야 합니다`,
   },
@@ -268,6 +277,11 @@ const en: typeof ko = {
     markedForThem: "The selector ran out of time: the room marked the spots",
     betForYou: "Time ran out: one point was bet on each spot",
     placed: (mine, all) => `The stones have been placed · ${mine} of the ${all} are yours`,
+    placedForYou: (mine, all) => `Time ran out: one point a spot · ${mine} of the ${all} stones are yours`,
+    autoBet: "Time is up: the bets you wrote were submitted",
+    placedAuto: (mine, all) => `Time was up, your bets were sent · ${mine} of the ${all} stones are yours`,
+    autoMarked: "Time is up: the spots you marked were confirmed",
+    typedOver: "More than you have · ← → for another spot, Backspace erases",
     marksFull: (spots) => `All ${spots} spots are marked. Press a marked spot to change it`,
     marksShort: (left) => (left === 1 ? "Mark one more spot" : `Mark ${left} more spots`),
   },

@@ -6,7 +6,11 @@
  * member states of the United Nations, and no other flag. Their pictures are
  * one sheet (`public/flags-v1.png`, drawn by `tools/flag-sprite.mjs` in the
  * order of the list), a cell a flag, so a flag's place in the list is its
- * place on the sheet. The show's own pictures are not used.
+ * place on the sheet. A second sheet has the same flags four times as large
+ * each way (`public/flags-big-v1.webp`, same order): the flag on show is
+ * drawn from it, since the small picture made four times as large is a
+ * picture of blocks, and a player wrote that the flags came out broken.
+ * The show's own pictures are not used.
  *
  * Two pairs of flags cannot be told apart at this size (`twins`): a round
  * never has both flags of a pair in it.
@@ -22,6 +26,12 @@ export const FLAG_CELL: readonly [width: number, height: number] = [flagsJson.ce
 /** Where the sheet is served from. */
 export const FLAG_SHEET: string = flagsJson.sheet;
 
+/** How large a flag is on the large sheet, in pixels. */
+export const FLAG_BIG_CELL: readonly [width: number, height: number] = [flagsJson.big.cell[0], flagsJson.big.cell[1]];
+
+/** Where the large sheet is served from. */
+export const FLAG_BIG_SHEET: string = flagsJson.big.sheet;
+
 /** The pairs of flags that look the same. */
 export const FLAG_TWINS: readonly (readonly string[])[] = flagsJson.twins;
 
@@ -32,9 +42,19 @@ export const isFlag = (id: unknown): id is string => typeof id === "string" && P
 
 /** Where the flag `id` is on the sheet: the left and top of its cell, in pixels; `null` for a flag there is not. */
 export function flagSpot(id: string): [x: number, y: number] | null {
+  return spotOn(id, FLAG_CELL);
+}
+
+/** Where the flag `id` is on the large sheet: the left and top of its cell, in pixels; `null` for a flag there is not. */
+export function flagBigSpot(id: string): [x: number, y: number] | null {
+  return spotOn(id, FLAG_BIG_CELL);
+}
+
+/** The left and top of the flag `id` on a sheet whose cells are `cell` large: both sheets are laid out alike. */
+function spotOn(id: string, cell: readonly [number, number]): [x: number, y: number] | null {
   const at = PLACE.get(id);
   if (at === undefined) return null;
-  return [(at % flagsJson.columns) * FLAG_CELL[0], Math.floor(at / flagsJson.columns) * FLAG_CELL[1]];
+  return [(at % flagsJson.columns) * cell[0], Math.floor(at / flagsJson.columns) * cell[1]];
 }
 
 /** The flags that look the same as `id`: none for most. */

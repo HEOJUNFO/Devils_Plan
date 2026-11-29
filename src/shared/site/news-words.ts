@@ -59,6 +59,23 @@ const CODE = name("secret-code");
 /** The days, newest first. */
 export const NEWS: NewsDay[] = [
   {
+    date: "2026-11-29",
+    lines: [
+      {
+        ko: `${OMOK.ko}: 숫자 키로 두 자리 포인트를 적을 수 있습니다. 1과 3을 차례로 누르면 13입니다. 전에는 키 하나가 한 점의 포인트가 되고 다음 점으로 넘어가서, 1·3·1·1을 누르면 세 점에 1·3·1이 걸렸습니다. 다른 점으로는 ← →로 옮기고 Backspace로 지웁니다.`,
+        en: `${OMOK.en}: the number keys now write a bet of two digits. Press 1 then 3 for thirteen. Before, each key was a whole bet and moved on to the next spot, so pressing 1, 3, 1, 1 bet one, three and one. Move to another spot with ← →, and erase with Backspace.`,
+      },
+      {
+        ko: `${OMOK.ko}: 시간이 다 되면 적어 둔 포인트와 고른 세 점이 그대로 제출됩니다. 전에는 제출을 누르지 않으면 점마다 1포인트가 걸리고 방이 세 점을 대신 골랐습니다. 아무것도 적거나 고르지 않았을 때는 전과 같습니다.`,
+        en: `${OMOK.en}: when time runs out, the bets you have written and the three spots you have marked are submitted as they are. Before, unless you pressed submit, one point was bet on each spot and the room marked the spots for you. If you have written or marked nothing, it is as before.`,
+      },
+      {
+        ko: `${FLAGS.ko}: 지나가는 큰 국기가 또렷해졌습니다. 작은 그림을 네 배로 늘려 보여 주던 것을 큰 그림으로 바꿔, 문장이 그려진 국기도 알아볼 수 있습니다.`,
+        en: `${FLAGS.en}: the large flag on show is now sharp. It used to be the small picture made four times as large; it is now a large picture, so a flag with an emblem on it can be told from another.`,
+      },
+    ],
+  },
+  {
     date: "2026-11-27",
     lines: [
       {

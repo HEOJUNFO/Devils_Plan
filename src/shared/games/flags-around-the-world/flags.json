@@ -2,6 +2,7 @@
   "cell": [44, 33],
   "columns": 16,
   "sheet": "/flags-v1.png",
+  "big": { "cell": [176, 132], "sheet": "/flags-big-v1.webp" },
   "twins": [["ro", "td"], ["id", "mc"]],
   "ids": [
     "ad", "ae", "af", "ag", "al", "am", "ao", "ar", "at", "au", "az", "ba", "bb", "bd", "be", "bf",

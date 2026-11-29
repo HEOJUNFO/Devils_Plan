@@ -26,6 +26,7 @@ import { isMuted, setMuted, sfx, startAudio } from "../../game/sound";
 import { TOUCH } from "../../touch";
 import { WORDS as PAGE } from "../../words";
 import { LOG_PITCH, PANEL_WIDTH, entryAt, isCrowded, panelLayout } from "../panel";
+import { eraseDigit, typeDigit } from "./typed";
 import { WORDS } from "./words";
 
 /** What the room sends about a game of 포인트 오목. */
@@ -103,6 +104,8 @@ const NAME_WIDTH = 86;
 const LOG_NAME = 62;
 /** With this many seconds or fewer left, the clock turns red, and a player the game is waiting on hears each of them ticked. */
 const HURRY_FROM = 10;
+/** With this many ms left of a step, what the player has written and not sent is sent: time enough for it to reach the room. */
+const SEND_BEFORE_MS = 1500;
 /** Seconds the results are on show before Enter starts another game: the host may have been pressing Enter for a bet. */
 const RESULTS_HOLD = 1.5;
 /** How wide the lines of the results may be, beside the verdict and before the buttons. */
@@ -166,6 +169,16 @@ export function createOmokScreen(canvas: HTMLCanvasElement, handlers: OmokHandle
   /** The bets written and not sent yet, one for each spot, and which of them the keys change. */
   let draft: number[] = [];
   let focus = 0;
+  /** Whether digits are being typed on the spot the keys are at: the next digit goes after them (`typed.ts`). */
+  let typing = false;
+  /** Whether the player has changed the draft, or marked spots, since the step began: only then is it sent for them as the time ends. */
+  let touched = false;
+  /** Whether what was written has been sent for the player as the step's time ended: once a step. */
+  let autoSent = false;
+  /** Whether the room has bet for this player in the round being shown: the word that says so is not lost under the next. */
+  let betForMe = false;
+  /** Whether this page sent the player's bets for them in the round being shown, likewise. */
+  let betSentForMe = false;
   /** `time` when the latest stones were placed, and where: they are marked out for a moment. */
   let placedAt = -10;
   let placed: number[] = [];
@@ -245,12 +258,22 @@ export function createOmokScreen(canvas: HTMLCanvasElement, handlers: OmokHandle
       if (event.forced) say(event.player === mine ? WORDS.say.markedForYou : WORDS.say.markedForThem);
       if (event.player !== mine || event.forced) sfx.pick();
     } else if (event.type === "bet") {
-      if (event.forced && event.player === mine) say(WORDS.say.betForYou);
+      if (event.forced && event.player === mine) {
+        betForMe = true;
+        say(WORDS.say.betForYou);
+      }
       if (event.player !== mine) sfx.chip();
     } else if (event.type === "placed") {
       placedAt = time;
       placed = event.spots;
-      if (mine !== null) say(WORDS.say.placed(event.owners.filter((owner) => owner === mine).length, event.owners.length));
+      if (mine !== null) {
+        const own = event.owners.filter((owner) => owner === mine).length;
+        // the stones follow the room's bet in the same breath: one line says both
+        const words = betForMe ? WORDS.say.placedForYou : betSentForMe ? WORDS.say.placedAuto : WORDS.say.placed;
+        say(words(own, event.owners.length));
+      }
+      betForMe = false;
+      betSentForMe = false;
       sfx.stored();
     } else if (event.type === "ended") {
       const own = latest?.view.places?.find((each) => each.player === mine);
@@ -288,6 +311,9 @@ export function createOmokScreen(canvas: HTMLCanvasElement, handlers: OmokHandle
       marks = [];
       draft = (message.view.spots ?? []).map(() => message.rules.minBet);
       focus = 0;
+      typing = false;
+      touched = false;
+      autoSent = false;
     }
     // the room marks the game it sends in answer to what this page asked; a game that has gone on waits for nothing
     if (message.answer === true || fresh || moved) pending = false;
@@ -320,6 +346,7 @@ export function createOmokScreen(canvas: HTMLCanvasElement, handlers: OmokHandle
     }
     // two ends marked, or the only room there is: the rest follows
     if (lines.length === 1 && marks.length > 1) marks = [...lines[0]];
+    touched = true;
     sfx.move();
   }
 
@@ -337,22 +364,44 @@ export function createOmokScreen(canvas: HTMLCanvasElement, handlers: OmokHandle
   /** Puts `by` points more (or fewer) on spot `index` of the draft. */
   function raise(index: number, by: number): void {
     if (latest === null || draft[index] === undefined) return;
-    focus = index;
+    moveTo(index);
+    typing = false;
     if (by > 0 && unbet() < by) return deny(WORDS.refused["bets-over"]);
     if (by < 0 && draft[index] + by < latest.rules.minBet) return deny(WORDS.refused["bet-too-low"]);
     draft[index] += by;
+    touched = true;
     sfx.move();
   }
 
-  /** Sets the bet on the spot the keys are at to `points`, as far as the player's points go, and moves on to the next spot. */
-  function write(points: number): void {
+  /** Takes the keys to spot `index` of the draft: a number typed there starts again. */
+  function moveTo(index: number): void {
+    if (index !== focus) typing = false;
+    focus = index;
+  }
+
+  /** Types `digit` on the spot the keys are at, after the digits typed there already, as far as the player's points go (`typed.ts`). The keys stay on the spot: an arrow or Tab takes them on. */
+  function write(digit: number): void {
     if (latest === null || draft[focus] === undefined) return;
-    const most = draft[focus] + unbet();
-    if (points < latest.rules.minBet) return deny(WORDS.refused["bet-too-low"]);
-    if (points > most) return deny(WORDS.refused["bets-over"]);
-    draft[focus] = points;
-    focus = (focus + 1) % draft.length;
+    const next = typeDigit({ bet: draft[focus], typing }, digit, draft[focus] + unbet(), latest.rules.minBet);
+    // a digit too many is most often meant for the next spot: the word says how to get there
+    if (next === "bets-over") return deny(typing ? WORDS.say.typedOver : WORDS.refused["bets-over"]);
+    if (next === "bet-too-low") return deny(WORDS.refused["bet-too-low"]);
+    draft[focus] = next.bet;
+    typing = next.typing;
+    touched = true;
     sfx.move();
+  }
+
+  /** Takes back the last digit typed on the spot the keys are at. */
+  function erase(): void {
+    if (latest === null || draft[focus] === undefined) return;
+    const next = eraseDigit({ bet: draft[focus], typing }, latest.rules.minBet);
+    if (next.bet !== draft[focus]) {
+      touched = true;
+      sfx.back();
+    }
+    draft[focus] = next.bet;
+    typing = next.typing;
   }
 
   function sendBets(): void {
@@ -427,8 +476,9 @@ export function createOmokScreen(canvas: HTMLCanvasElement, handlers: OmokHandle
     if (!betting()) return;
     for (const code of keys) {
       if (code.startsWith("Num:")) write(Number(code.slice(4)));
-      else if (code === "ArrowLeft") focus = (focus + draft.length - 1) % draft.length;
-      else if (code === "ArrowRight" || code === "Tab") focus = (focus + 1) % draft.length;
+      else if (code === "ArrowLeft") moveTo((focus + draft.length - 1) % draft.length);
+      else if (code === "ArrowRight" || code === "Tab") moveTo((focus + 1) % draft.length);
+      else if (code === "Backspace") erase();
       else if (code === "ArrowUp") raise(focus, 1);
       else if (code === "ArrowDown") raise(focus, -1);
       else if (code === "Enter" || code === "NumpadEnter") sendBets();
@@ -441,7 +491,7 @@ export function createOmokScreen(canvas: HTMLCanvasElement, handlers: OmokHandle
         draft.forEach((_, index) => {
           if (hits(p, betMinus(index), BET_REACH)) raise(index, -1);
           else if (hits(p, betPlus(index), BET_REACH)) raise(index, 1);
-          else if (hits(p, betValue(index))) focus = index;
+          else if (hits(p, betValue(index))) moveTo(index);
         });
     }
   }
@@ -467,6 +517,20 @@ export function createOmokScreen(canvas: HTMLCanvasElement, handlers: OmokHandle
       else if (second !== ticked) {
         ticked = second;
         if (second > 0) sfx.move();
+      }
+      // the time is nearly up and what the player wrote has not been sent: it is sent for them, once, rather than lost to the room's own choice
+      if (mine !== null && mine <= SEND_BEFORE_MS && !pending && !autoSent && touched) {
+        autoSent = true;
+        if (betting()) {
+          sendBets();
+          if (pending) {
+            betSentForMe = true;
+            say(WORDS.say.autoBet);
+          }
+        } else if (marks.length === latest.rules.spots && checkSpots(view.board, marks, latest.rules) === null) {
+          sendSpots();
+          if (pending) say(WORDS.say.autoMarked);
+        }
       }
     }
     stepInput();

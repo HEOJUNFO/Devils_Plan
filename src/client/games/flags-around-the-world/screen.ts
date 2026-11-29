@@ -13,7 +13,7 @@
  * The flags are cut from one sheet (`flags.ts`). A circle is drawn as a ring
  * round the flag, and what was right is said twice, by colour and by a mark.
  */
-import { FLAG_CELL, FLAG_SHEET, flagSpot } from "../../../shared/games/flags-around-the-world/flags";
+import { FLAG_BIG_CELL, FLAG_BIG_SHEET, FLAG_CELL, FLAG_SHEET, flagBigSpot, flagSpot } from "../../../shared/games/flags-around-the-world/flags";
 import { showMs, type FlagsEvent } from "../../../shared/games/flags-around-the-world/rules";
 import { hits, type Box, type Press, type Reach } from "../../../shared/frame";
 import type { ServerMessage } from "../../../shared/protocol";
@@ -80,6 +80,9 @@ const GRID_PITCH: readonly [number, number] = [58, 37];
 const BIG = 4;
 const BIG_X = Math.round(SCENE_W / 2 - (CELL_W * BIG) / 2);
 const BIG_Y = 54;
+/** A sheet of flags that did not come is asked for again this many times, this many ms later and then as long again each time. */
+const SHEET_TRIES = 3;
+const SHEET_RETRY_MS = 1500;
 /** The line over the scene, right of the page's buttons. */
 const TOP_Y = 16;
 /** The widest a name is drawn in the list of players and in a line of the log, in pixels. */
@@ -119,13 +122,35 @@ export function createFlagsScreen(canvas: HTMLCanvasElement, handlers: FlagsHand
   const ctx: CanvasRenderingContext2D = context;
   const pen = new Pen(ctx);
 
-  /** The sheet of flags; drawn from once it has come. */
-  const sheet = new Image();
-  let sheetReady = false;
-  sheet.addEventListener("load", () => {
-    sheetReady = true;
-  });
-  sheet.src = FLAG_SHEET;
+  /**
+   * A sheet of flags, drawn from once it has come. One that does not come is
+   * asked for again a few times, a little later each time: until it is here
+   * a flag is a box with two letters in it, which a player takes for a
+   * broken picture.
+   */
+  function sheetFrom(source: string): { image: HTMLImageElement; ready: boolean } {
+    const held = { image: new Image(), ready: false };
+    let tries = 0;
+    held.image.addEventListener("load", () => {
+      held.ready = true;
+    });
+    held.image.addEventListener("error", () => {
+      tries += 1;
+      if (tries > SHEET_TRIES) return;
+      sheetTimers.push(
+        window.setTimeout(() => {
+          // (a different address, so that the answer that failed is not the one given again)
+          if (!stopped) held.image.src = `${source}?again=${tries}`;
+        }, SHEET_RETRY_MS * tries),
+      );
+    });
+    held.image.src = source;
+    return held;
+  }
+  const sheetTimers: number[] = [];
+  /** The flags as they are laid out to choose from, and the same flags large, for the one on show. */
+  const sheet = sheetFrom(FLAG_SHEET);
+  const bigSheet = sheetFrom(FLAG_BIG_SHEET);
 
   let latest: FlagsMessage | null = null;
   /** When the latest message arrived, by the browser's own clock in ms: the room's clocks are counted from here in real time. */
@@ -431,9 +456,15 @@ export function createFlagsScreen(canvas: HTMLCanvasElement, handlers: FlagsHand
   function drawFlag(id: string, x: number, y: number, scale: number): void {
     const spot = flagSpot(id);
     const [w, h] = [CELL_W * scale, CELL_H * scale];
-    if (sheetReady && spot !== null) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sheet, spot[0], spot[1], CELL_W, CELL_H, x, y, w, h);
+    ctx.imageSmoothingEnabled = false;
+    // a flag drawn larger than the small sheet has it is taken from the large one, pixel for pixel where the two sizes meet
+    const bigSpot = scale > 1 && bigSheet.ready ? flagBigSpot(id) : null;
+    if (bigSpot !== null) {
+      ctx.drawImage(bigSheet.image, bigSpot[0], bigSpot[1], FLAG_BIG_CELL[0], FLAG_BIG_CELL[1], x, y, w, h);
+      return;
+    }
+    if (sheet.ready && spot !== null) {
+      ctx.drawImage(sheet.image, spot[0], spot[1], CELL_W, CELL_H, x, y, w, h);
       return;
     }
     pen.px(x, y, w, h, C.steelDD);
@@ -760,6 +791,7 @@ export function createFlagsScreen(canvas: HTMLCanvasElement, handlers: FlagsHand
     },
     destroy(): void {
       stopped = true;
+      for (const timer of sheetTimers) clearTimeout(timer);
       removeEventListener("keydown", onKeyDown);
       unwatch();
     },
