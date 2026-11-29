@@ -477,7 +477,7 @@
       "ko": "점을 이어 숫자에 맞는 울타리 하나를 누가 먼저 완성하나.",
       "en": "Race to join the dots into the one fence that fits the numbers."
     },
-    "minPlayers": 2,
+    "minPlayers": 1,
     "maxPlayers": 6,
     "teamSize": 0,
     "turns": false,

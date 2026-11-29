@@ -30,6 +30,8 @@ export interface FenceConfig {
   seconds: number;
   /** Seconds a player cannot press the buzzer again after a fence that was wrong. */
   lockSeconds: number;
+  /** How many players a game takes at least: one, who then has the puzzle to solve with nobody to race. */
+  minPlayers: number;
   /** How many players a game takes at most. */
   maxPlayers: number;
   /** The puzzles a game is drawn from. */
@@ -46,6 +48,7 @@ export const CROSS = 2;
 /** Whether a game can be played with `config`. Whether each puzzle has its fence, and no other, is for the tests to say. */
 export function isValidConfig(config: FenceConfig): boolean {
   if (!(config.seconds > 0) || !(config.lockSeconds >= 0) || !isWhole(config.maxPlayers) || config.maxPlayers < 2) return false;
+  if (!isWhole(config.minPlayers) || config.minPlayers < 1 || config.minPlayers > config.maxPlayers) return false;
   if (!Array.isArray(config.puzzles) || config.puzzles.length === 0) return false;
   return config.puzzles.every((stored) => {
     const puzzle = puzzleOf(stored.rows);
@@ -207,17 +210,21 @@ export function awaited(state: Pick<FenceState, "phase" | "boards">): number[] {
   return state.phase === "ended" ? [] : state.boards.filter((board) => board.done === null && !board.left).map((board) => board.player);
 }
 
+/** A race needs this many in the room to go on; a game one player began alone needs that one. */
+const RACERS = 2;
+
 /**
  * Ends the game where it has come to its end: with one player or none still
  * at a board, once somebody has passed; and with fewer than two players
- * left in the room. `state` is changed.
+ * left in the room, or with its one player gone where one began it alone.
+ * `state` is changed.
  */
 function closeIfOver(state: FenceState, now?: number): void {
   if (state.phase === "ended") return;
   const here = state.boards.filter((board) => !board.left).length;
   const at = awaited(state).length;
   if (state.passed.length > 0 && at <= 1) return finish(state, "played", now);
-  if (here < 2) finish(state, "left", now);
+  if (here < Math.min(RACERS, state.players.length)) finish(state, "left", now);
 }
 
 /** Starts a game for `players` on the puzzle `chance` (a number in [0, 1)) draws. */
@@ -225,7 +232,7 @@ export function createGame(start: { players: readonly number[]; now: number; cha
   if (!isValidConfig(config)) return { ok: false, reason: "bad-config" };
   if (!Array.isArray(start.players) || !start.players.every((player) => isWhole(player) && player >= 0)) return { ok: false, reason: "bad-players" };
   if (new Set(start.players).size !== start.players.length) return { ok: false, reason: "bad-players" };
-  if (start.players.length < 2) return { ok: false, reason: "too-few" };
+  if (start.players.length < config.minPlayers) return { ok: false, reason: "too-few" };
   if (start.players.length > config.maxPlayers) return { ok: false, reason: "too-many" };
   const players = [...start.players].sort((a, b) => a - b);
   const puzzle = Math.min(config.puzzles.length - 1, Math.max(0, Math.floor((Number.isFinite(start.chance) ? start.chance : 0) * config.puzzles.length)));
@@ -316,7 +323,8 @@ export function applyAction(state: FenceState, player: number, action: FenceActi
 /**
  * The game with whoever is not `there` gone from it: their board stays as
  * it is and can pass no more. It is over where that leaves fewer than two
- * in the room, or one still at a board after somebody passed. Returns
+ * in the room (nobody, of a game begun alone), or one still at a board after
+ * somebody passed. Returns
  * `state` itself where nobody new is gone.
  */
 export function closeIfLeft(state: FenceState, there: (player: number) => boolean): FenceState {

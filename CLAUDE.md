@@ -23,8 +23,8 @@ named has the user's words and the detail: read it before acting near a
 rule's edge.
 
 - **Multiplayer is the product; bots are a test aid.** One plain bot per
-  game, no single-player screens. Only 큐브 세기 and 네모 세기 start with one
-  player. `.claude/rules/bots.md`
+  game, no single-player screens. Only 큐브 세기, 네모 세기 and 울타리 치기
+  start with one player. `.claude/rules/bots.md`
 - **A game has the name the show gives it**; rules as documented; the show's
   logo, cast, set and layout are not used. `.claude/rules/game-names.md`
 - **A search for the show finds the site**: the pages a search engine reads

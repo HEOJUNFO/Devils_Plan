@@ -61,12 +61,18 @@ describe("the numbers of 울타리 치기", () => {
     expect(isValidConfig({ ...config, puzzles: [] })).toBe(false);
     expect(isValidConfig({ ...config, puzzles: [{ rows: ["3.", ".0"], fence: "1" }] })).toBe(false);
     expect(isValidConfig({ ...config, seconds: 0 })).toBe(false);
+    expect(isValidConfig({ ...config, minPlayers: 0 })).toBe(false);
+    expect(isValidConfig({ ...config, minPlayers: 7 })).toBe(false);
   });
 });
 
 describe("starting 울타리 치기", () => {
-  it("takes two players or more, up to six", () => {
-    expect(createGame({ players: [0], now: T0, chance: 0 }, config)).toEqual({ ok: false, reason: "too-few" });
+  it("takes one player or more, up to six", () => {
+    // (one may start it alone since 2026-11-29: a player asked, and the puzzle is one to solve with nobody to race)
+    expect(config.minPlayers).toBe(1);
+    expect(createGame({ players: [], now: T0, chance: 0 }, config)).toEqual({ ok: false, reason: "too-few" });
+    expect(createGame({ players: [0], now: T0, chance: 0 }, { ...config, minPlayers: 2 })).toEqual({ ok: false, reason: "too-few" });
+    expect(game([4]).players).toEqual([4]);
     expect(createGame({ players: [0, 1, 2, 3, 4, 5, 6], now: T0, chance: 0 }, config)).toEqual({ ok: false, reason: "too-many" });
     expect(createGame({ players: [0, 0], now: T0, chance: 0 }, config)).toEqual({ ok: false, reason: "bad-players" });
     expect(game([3, 1, 2]).players).toEqual([1, 2, 3]);
@@ -229,6 +235,24 @@ describe("the end of 울타리 치기", () => {
       { player: 0, place: 1 },
       { player: 1, place: 1 },
     ]);
+  });
+
+  it("is played to its end by one player who began it alone", () => {
+    const alone = game([0]);
+    // nothing ends it while its one player is at the board: not a line drawn, not a fence that is wrong
+    const marked = did(alone, 0, { type: "mark", side: 0, to: FENCE });
+    expect(marked.phase).toBe("play");
+    expect(did(marked, 0, { type: "buzz" }).phase).toBe("play");
+    expect(closeIfLeft(alone, () => true)).toBe(alone);
+    const done = passed(alone, 0, T0 + 5000);
+    expect([done.phase, done.ended]).toEqual(["ended", "played"]);
+    expect(placesOf(done)).toEqual([{ player: 0, place: 1 }]);
+    // the time is theirs too
+    const late = applyTimeout(alone, T0 + ALL_MS);
+    expect(late.ended).toBe("time");
+    expect(placesOf(late)).toEqual([{ player: 0, place: 1 }]);
+    // and gone from the room, there is nobody to play it
+    expect(closeIfLeft(alone, () => false).ended).toBe("left");
   });
 
   it("goes on without a player who left while two are in the room, and is cut short with one", () => {

@@ -62,6 +62,10 @@ export const NEWS: NewsDay[] = [
     date: "2026-11-29",
     lines: [
       {
+        ko: `${FENCE.ko}: 혼자서도 시작할 수 있습니다. 방에 혼자 있을 때 「게임 시작」을 누르면 같은 문제를 혼자 풉니다. 통과하거나 20분이 지나면 끝나고, 혼자 한 판은 기록에 세지 않습니다. ${RECT.ko}와 ${CUBES.ko}는 전부터 혼자 시작할 수 있었습니다.`,
+        en: `${FENCE.en}: one player can now start it alone. Press Start while you are alone in the room and the puzzle is yours to solve. It ends when you pass or after 20 minutes, and a game played alone is not counted in your record. ${RECT.en} and ${CUBES.en} could be started alone already.`,
+      },
+      {
         ko: `${OMOK.ko}: 숫자 키로 두 자리 포인트를 적을 수 있습니다. 1과 3을 차례로 누르면 13입니다. 전에는 키 하나가 한 점의 포인트가 되고 다음 점으로 넘어가서, 1·3·1·1을 누르면 세 점에 1·3·1이 걸렸습니다. 다른 점으로는 ← →로 옮기고 Backspace로 지웁니다.`,
         en: `${OMOK.en}: the number keys now write a bet of two digits. Press 1 then 3 for thirteen. Before, each key was a whole bet and moved on to the next spot, so pressing 1, 3, 1, 1 bet one, three and one. Move to another spot with ← →, and erase with Backspace.`,
       },

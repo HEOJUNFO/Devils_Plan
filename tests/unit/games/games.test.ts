@@ -134,11 +134,12 @@ describe("the games a room can be made for", () => {
     expect(GAME_IDS.at(-1)).toBe("secret-code");
   });
 
-  it("lets one player alone start the two counting games, and no other game", () => {
+  it("lets one player alone start the two counting games and 울타리 치기, and no other game", () => {
     // the user, on 2026-11-11: solo play where a game can be played alone; 잔디 깔기 cannot ("이걸어케혼자해"), nor 러시안 룰렛
+    // 울타리 치기 since 2026-11-29, after a player asked for it (.claude/rules/bots.md)
     const alone = GAME_IDS.filter((id) => GAMES[id].minPlayers === 1).sort();
 
-    expect(alone).toEqual(["count-cubes", "count-rectangles"]);
+    expect(alone).toEqual(["count-cubes", "count-rectangles", "loop-fence"]);
     expect(GAMES["lay-the-grass"].minPlayers).toBe(2);
   });
 

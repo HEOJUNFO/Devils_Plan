@@ -32,8 +32,18 @@ game with one person in it: no bot takes a seat, and nothing below changes.
 Do not answer "this game cannot be started alone" by filling seats with bots
 for real users.
 
+Since 2026-11-29 울타리 치기 starts with one player too. A player had written
+to the site "울타리치기나 네모세기같은거 혼자도할수있게해주세요"; the
+assistant reported that 네모 세기 already did and asked whether to let 울타리
+치기, recommending yes (a puzzle to solve, as the counting games are) and
+recommending against a chat in the lobby asked for in another note; the user
+answered "다 고치면 푸시까지 해". *Reading:* that answer took the
+recommendation, so 울타리 치기 was let and the lobby chat was not built. The
+other races of the place of exile (신의 시험, 비밀 코드) were not asked for
+and still take two.
+
 *Assistant's reading, not the user's words:* the games "that can be played
-alone" are the two counting games, where a player has a problem to solve with
+alone" were at first the two counting games, where a player has a problem to solve with
 nobody to race. A new game gets a start for one player only when the user says
 so or it is plainly of that kind, and the report says which.
 

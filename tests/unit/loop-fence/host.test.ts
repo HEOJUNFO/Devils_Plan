@@ -43,9 +43,11 @@ function passed(session: FenceSession, token: string, presence: Presence, now: n
 }
 
 describe("starting 울타리 치기 in a room", () => {
-  it("is the host's to do, with two players or more, up to six", () => {
+  it("is the host's to do, with one player or more, up to six", () => {
     expect(fenceHost.start(null, people(2), request({ by: "t1" }), all(people(2)))).toEqual({ ok: false, reason: "not-host" });
-    expect(fenceHost.start(null, people(1), request(), all(people(1)))).toEqual({ ok: false, reason: "too-few" });
+    // one alone is the same game with one person in it: no bot takes a seat unless bots are asked for
+    expect(started(1).session.players).toEqual([{ id: 0, token: "t0", nick: "P0" }]);
+    expect(started(1, { bots: true }).session.players).toHaveLength(2);
     expect(fenceHost.start(null, people(7), request(), all(people(7)))).toEqual({ ok: false, reason: "too-many" });
     expect(started(6).session.state.players).toEqual([0, 1, 2, 3, 4, 5]);
   });
@@ -175,6 +177,15 @@ describe("the bot of 울타리 치기", () => {
 });
 
 describe("a room of 울타리 치기 whose players come and go", () => {
+  it("is played to its end by one who began it alone, and tells them their place", () => {
+    const { session, presence } = started(1);
+    expect(seen(session, "t0", presence, T0 + 1000).view.phase).toBe("play");
+    expect(fenceHost.attend(session, presence, T0 + 2000).state.phase).toBe("play");
+    const done = passed(session, "t0", presence, T0 + 9000);
+    expect([done.state.phase, done.state.ended]).toEqual(["ended", "played"]);
+    expect(fenceHost.places?.(done)).toEqual([{ token: "t0", place: 1 }]);
+  });
+
   it("goes on without a player who left while two are in the room, and is over when one is", () => {
     const three = started(3);
     const two = fenceHost.attend(three.session, { connected: new Set(["t0", "t2"]), seated: new Set(["t0", "t2"]) }, T0 + 4000);
