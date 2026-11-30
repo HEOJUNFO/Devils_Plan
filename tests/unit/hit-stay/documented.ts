@@ -6,8 +6,9 @@
  * after each round as worked out from those. The tests play it again.
  *
  * The captions have no cards but a few, so the rounds have only the total a
- * player showed. The wiki's tables of the first ten rounds (its page of
- * 2026-11-27) have the cards: the hands of five showdowns are below.
+ * player showed. The wiki's tables have the cards: of the first ten rounds
+ * since its page of 2026-11-27, of the rest since that of 2026-11-30. The
+ * hands of the eight showdowns they have are below.
  */
 
 /** One seven, two sixes, three fives, four fours, five threes, six twos, seven ones and seven negative ones: 35 cards. */
@@ -102,9 +103,16 @@ export const SHOW_HANDS: Record<number, Record<number, number[]>> = {
   5: { 3: [5, 1, 1, 1], 4: [2, -1, 3, 4] },
   7: { 4: [4, 5, 4, 2], 5: [5, -1, 5, -1, 3] },
   10: { 2: [1, 3, 3, 2, 1], 3: [6, 5, -1, 2] },
+  15: { 4: [2, 7, 2, 6, 5, 2], 5: [5, 4, 3] },
+  21: { 3: [1, 5, 2, -1, 4], 5: [2, -1, 1, 7, -1, -1, 1, 1, 2] },
+  24: { 3: [-1, 6, 3], 5: [5, 1, 3] },
 };
-/** Who the wiki's tables name the winner of each of those: both, where the round was tied. */
-export const SHOW_HANDS_WON: Record<number, number[]> = { 1: [5], 3: [5], 5: [3, 4], 7: [5], 10: [3] };
+/**
+ * Who the wiki's tables name the winner of each of those: both, where the
+ * round was tied. Round 21 is the one of equal totals, 11 and 11: nine cards
+ * won it over five.
+ */
+export const SHOW_HANDS_WON: Record<number, number[]> = { 1: [5], 3: [5], 5: [3, 4], 7: [5], 10: [3], 15: [5], 21: [5], 24: [5] };
 
 /** The rounds the basic bet was two chips from, and three. */
 export const SHOW_BASIC_BET = { 11: 2, 21: 3 };
