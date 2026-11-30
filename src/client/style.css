@@ -1242,6 +1242,7 @@ button.choice[aria-pressed="true"] {
 #when-open,
 #code-hide,
 #qr-open,
+#watch,
 #version,
 #feedback {
   height: auto;
@@ -1259,10 +1260,16 @@ button.choice[aria-pressed="true"] {
   #when-open:hover,
   #code-hide:hover,
   #qr-open:hover,
+  #watch:hover,
   #version:hover,
   #feedback:hover {
     color: var(--bone);
   }
+}
+
+/* Watching the room's games and not playing them, while it is on: said in the colour of what is the reader's own. */
+#watch[aria-pressed="true"] {
+  color: var(--amber);
 }
 
 /* By the link to the patch notes while what it leads to has lines the player has not read: a small plate, which the link's line does not run under. */
@@ -2240,6 +2247,7 @@ button.choice[aria-pressed="true"] {
 :root.touch #when-open,
 :root.touch #code-hide,
 :root.touch #qr-open,
+:root.touch #watch,
 :root.touch #version,
 :root.touch #feedback {
   position: relative;
@@ -2251,6 +2259,7 @@ button.choice[aria-pressed="true"] {
 :root.touch #when-open::before,
 :root.touch #code-hide::before,
 :root.touch #qr-open::before,
+:root.touch #watch::before,
 :root.touch #version::before,
 :root.touch #feedback::before {
   position: absolute;

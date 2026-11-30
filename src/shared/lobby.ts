@@ -208,6 +208,15 @@ export interface LobbyPlayer {
    */
   out?: true;
   /**
+   * There while the player has chosen to watch the room's games and not to
+   * play them ({@link setWatching}): the games started in the room are for
+   * the others, and they see each as someone who came in while it was being
+   * played does. Theirs to take back, in the waiting room; kept with the
+   * player, so it holds over game after game and over a connection that
+   * goes and comes back. The host may watch too, and still starts the games.
+   */
+  watching?: true;
+  /**
    * There while the player is one of those who did best in the game last
    * played to its end in this room (`tops.ts`). Taken back when the next
    * such game names others. It goes with the player who leaves.
@@ -283,6 +292,8 @@ export interface PublicPlayer {
   pieces: number;
   /** Whether they sit the room's games out: put out by a game of 탈락전. */
   out: boolean;
+  /** There while they have chosen to watch the room's games and not to play them ({@link LobbyPlayer.watching}). */
+  watching?: true;
   /** Whether they were at the top of the game last played to its end in this room. */
   top: boolean;
   /** The games they have played to their end in this room, and how many of them they were at the top of. */
@@ -637,13 +648,14 @@ function everyoneIn(state: LobbyState): LobbyState {
 }
 
 /**
- * A room playing 탈락전 in which someone sits out and at most one player does
- * not has nobody left to play each other: everyone is in again. This is how
+ * A room playing 탈락전 in which someone sits out and at most one player is
+ * left to play has nobody left to play each other: everyone is in again. This is how
  * a round of it ends when players go, and after its last game (`withOuts`).
  */
 function seriesSettled(state: LobbyState): LobbyState {
   if (state.knockout !== true) return state;
-  return state.players.filter((p) => p.out !== true).length <= 1 ? everyoneIn(state) : state;
+  // (someone who has chosen to watch plays nobody: with one player and a watcher left, the round is over as well)
+  return playersIn(state).length <= 1 ? everyoneIn(state) : state;
 }
 
 /**
@@ -658,9 +670,32 @@ export function setKnockout(state: LobbyState, on: boolean): LobbyState {
   return rest;
 }
 
-/** The players a game started in the room is for: everyone, but for those sitting out in a room playing 탈락전. */
+/**
+ * The players a game started in the room is for: everyone, but for those
+ * who have chosen to watch ({@link setWatching}) and those sitting out in a
+ * room playing 탈락전.
+ */
 export function playersIn(state: LobbyState): LobbyPlayer[] {
-  return state.knockout === true ? state.players.filter((p) => p.out !== true) : state.players;
+  const knockout = state.knockout === true;
+  return state.players.filter((p) => p.watching !== true && !(knockout && p.out === true));
+}
+
+/**
+ * Notes that the player holding `token` watches the room's games and does
+ * not play them, or with `on` false that they play again. Someone who
+ * watches is ready for nothing and on no team: both are taken back. In a
+ * room playing 탈락전, where that leaves at most one player to play, everyone
+ * put out is in again ({@link seriesSettled}); turning it off brings nobody
+ * back whom a game put out. Returns the state unchanged when it is already
+ * so, and for someone not in the room. The input state is not modified.
+ */
+export function setWatching(state: LobbyState, token: string, on: boolean): LobbyState {
+  const player = findPlayer(state, token);
+  if (player === undefined || (player.watching === true) === on) return state;
+  const { watching: _watching, ...playing } = player;
+  if (!on) return { ...state, players: state.players.map((p) => (p === player ? playing : p)) };
+  const { ready: _ready, team: _team, teamSince: _since, ...rest } = playing;
+  return seriesSettled({ ...state, players: state.players.map((p) => (p === player ? { ...rest, watching: true as const } : p)) });
 }
 
 /** What a game of 탈락전 did to the room: who it put out, by slot, and who has won the room where that left one player. */
@@ -682,7 +717,7 @@ export function withOuts(state: LobbyState, tokens: readonly string[]): Knocked 
   const put = state.knockout === true ? state.players.filter((p) => p.out !== true && tokens.includes(p.token)) : [];
   if (put.length === 0) return { state, out: [], champion: null };
   const marked: LobbyState = { ...state, players: state.players.map((p) => (put.includes(p) ? { ...p, out: true as const } : p)) };
-  const left = marked.players.filter((p) => p.out !== true);
+  const left = playersIn(marked);
   const settled = seriesSettled(marked);
   return { state: settled, out: put.map((p) => p.slot), champion: settled !== marked && left.length === 1 ? left[0].slot : null };
 }
@@ -917,7 +952,7 @@ export function nextHost(state: LobbyState, connectedSlots: ReadonlySet<number>)
   for (const player of state.players) {
     if (player === host || player.ready !== true || !connectedSlots.has(player.slot)) continue;
     // someone sitting out of a room's games is not handed the room, whatever their page said of being ready
-    if (state.knockout === true && player.out === true) continue;
+    if ((state.knockout === true && player.out === true) || player.watching === true) continue;
     if (next === undefined || seqOf(player) < seqOf(next)) next = player;
   }
   return next;
@@ -990,6 +1025,7 @@ export function viewLobby(
       ready: p.ready === true && p !== host && connectedSlots.has(p.slot),
       pieces: p.pieces ?? 0,
       out: p.out === true,
+      ...(p.watching === true ? { watching: true as const } : {}),
       top: p.top === true,
       games: p.games ?? 0,
       wins: p.wins ?? 0,

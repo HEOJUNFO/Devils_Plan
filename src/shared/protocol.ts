@@ -433,6 +433,8 @@ export type ClientMessage =
   | { type: "pick"; game: GameId }
   /** Say that one is ready for the next game, or no longer; the host does not, the host starts. */
   | { type: "ready"; ready: boolean }
+  /** Say that one watches the room's games and does not play them, or with `on` false that one plays again; anyone may, the host too, and not while a game is being played. */
+  | { type: "watch"; on: boolean }
   /** Say that one has the rules of the room's game open in its waiting room, or no longer (`reading.ts`). */
   | { type: "reading"; reading: boolean }
   /** Say when the room's people meet, or with `null` that no time is said any more; only the host may (`appointment.ts`). */
@@ -498,6 +500,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
   if (data.type === "here") return { type: "here" };
   if (data.type === "pick") return isGameId(data.game) ? { type: "pick", game: data.game } : null;
   if (data.type === "ready") return typeof data.ready === "boolean" ? { type: "ready", ready: data.ready } : null;
+  if (data.type === "watch") return typeof data.on === "boolean" ? { type: "watch", on: data.on } : null;
   if (data.type === "reading") return typeof data.reading === "boolean" ? { type: "reading", reading: data.reading } : null;
   if (data.type === "when") {
     return data.at === null ? { type: "when", at: null } : typeof data.at === "number" && Number.isSafeInteger(data.at) && data.at >= 0 ? { type: "when", at: data.at } : null;

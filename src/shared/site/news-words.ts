@@ -59,6 +59,15 @@ const CODE = name("secret-code");
 /** The days, newest first. */
 export const NEWS: NewsDay[] = [
   {
+    date: "2026-11-30",
+    lines: [
+      {
+        ko: "대기실에 관전이 생겼습니다. 화면 아래의 「관전: 끔」을 눌러 켜 두면 그 방의 게임에 참가하지 않고 구경하고, 다시 눌러 끌 때까지 그대로입니다. 방장도 켤 수 있어, 방을 만들어 켠 채로 「게임 시작」을 누르면 나머지 사람들끼리 합니다. 관전하는 사람도 방의 자리 하나를 차지하므로, 두 명까지만 들어가는 게임의 방에는 볼 자리가 없습니다.",
+        en: "The waiting room has Watch. Press \"Watch: off\" at the bottom of the screen to turn it on: you watch that room's games instead of playing them, until you press it again. The host can too, so you can make a room, turn it on and press Start for the others to play. Someone watching still takes one of the room's places, so the room of a game for two has no place to watch from.",
+      },
+    ],
+  },
+  {
     date: "2026-11-29",
     lines: [
       {

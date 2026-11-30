@@ -243,6 +243,7 @@ export function createLobbyScene(
         const beside = place.at.y - 6;
         if (!player.connected) pen.txt(WORDS.scene.offline, place.at.x + 15, beside, C.dim);
         else if (player.out) pen.txt(WORDS.scene.out, place.at.x + 15, beside, C.crim);
+        else if (player.watching === true) pen.txt(WORDS.scene.watching, place.at.x + 15, beside, C.dim);
         else if (player.team > 0) drawTeamTag(place.at.x + 15, beside, player.team);
         continue;
       }
@@ -259,6 +260,7 @@ export function createLobbyScene(
       drawn.push({ slot: place.slot, name: true, x, y, w: width, h: 13 });
       if (!player.connected) pen.txt(WORDS.scene.offline, place.slot === me ? x + width + 5 : x, place.slot === me ? y : y + 13, C.dim);
       else if (player.out) pen.txt(WORDS.scene.out, place.slot === me ? x + width + 5 : x, place.slot === me ? y : y + 13, C.crim);
+      else if (player.watching === true) pen.txt(WORDS.scene.watching, place.slot === me ? x + width + 5 : x, place.slot === me ? y : y + 13, C.dim);
       else if (player.team > 0) {
         // the team chosen for the next game, each team in its own colour
         const tx = place.slot === me ? x + width + 5 : x;

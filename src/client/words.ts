@@ -336,9 +336,20 @@ const ko = {
     /** On the button of everyone but the host: said once, taken back with the same button. */
     ready: "준비",
     unready: "준비 취소",
+    /**
+     * Everyone's own button, the host's too: to watch the room's games and not to play them, until it is pressed
+     * again. What it does, the line under the picture of someone who watches, and the one for a room that has too
+     * few to play because some of those here watch.
+     */
+    watchOff: "관전: 끔",
+    watchOn: "관전: 켬",
+    watchHelp: "켜면 이 방의 게임에 참가하지 않고 구경합니다. 끌 때까지 그대로입니다.",
+    watching: "관전 중입니다. 함께하려면 「관전」을 끄세요.",
+    hostWatching: "관전 중입니다. 시작하면 나머지 사람들끼리 합니다.",
+    needPlayersWatching: (min: number, here: number, watching: number) => `${min}명이 해야 시작할 수 있습니다. 지금 ${here}명, 관전 ${watching}명.`,
     /** A seat's line of the list a screen reader reads: what the picture shows of the player in it. `streak` is the games in a row they were at the top of, 0 for no streak. */
-    seat: (seat: number, nick: string, me: boolean, connected: boolean, ready: boolean, pieces: number, out: boolean, top: boolean, streak: number) =>
-      `${seat}번 ${nick}${me ? " (나)" : ""}: ${connected ? (ready ? "준비" : "접속") : "끊김"}${pieces > 0 ? `, 피스 ${pieces}개` : ""}${out ? ", 탈락" : ""}${top ? ", 지난 판 1위" : ""}${streak > 0 ? `, ${streak}연승 중` : ""}`,
+    seat: (seat: number, nick: string, me: boolean, connected: boolean, ready: boolean, pieces: number, out: boolean, top: boolean, streak: number, watching: boolean) =>
+      `${seat}번 ${nick}${me ? " (나)" : ""}: ${connected ? (ready ? "준비" : "접속") : "끊김"}${pieces > 0 ? `, 피스 ${pieces}개` : ""}${out ? ", 탈락" : ""}${watching ? ", 관전" : ""}${top ? ", 지난 판 1위" : ""}${streak > 0 ? `, ${streak}연승 중` : ""}`,
     /**
      * 탈락전, the room's own way of playing game after game: the host's button for it in the sheet of games and
      * what it does, and the lines in the chat when it is turned on or off, puts someone out, has its winner, or
@@ -444,6 +455,8 @@ const ko = {
     offline: "끊김",
     /** Beside a figure sitting the room's games out: put out by a game of 탈락전. */
     out: "탈락",
+    /** Beside a figure who has chosen to watch the room's games and not to play them. */
+    watching: "관전",
     team: (team: number) => `팀 ${team}`,
   },
   bar: {
@@ -871,8 +884,14 @@ const en: typeof ko = {
     gameChanged: (game) => `This room now plays ${game}`,
     ready: "Ready",
     unready: "Unready",
-    seat: (seat, nick, me, connected, ready, pieces, out, top, streak) =>
-      `Seat ${seat}, ${nick}${me ? " (you)" : ""}: ${connected ? (ready ? "ready" : "connected") : "disconnected"}${pieces > 0 ? `, ${pieces} ${pieces === 1 ? "Piece" : "Pieces"}` : ""}${out ? ", out" : ""}${top ? ", top of the last game" : ""}${streak > 0 ? `, ${streak} in a row at the top` : ""}`,
+    watchOff: "Watch: off",
+    watchOn: "Watch: on",
+    watchHelp: "On: you watch this room's games instead of playing, until you turn it off.",
+    watching: "You are watching. Turn Watch off to play.",
+    hostWatching: "You are watching. The others play when you start.",
+    needPlayersWatching: (min, here, watching) => `${min} must play to start. ${here} now, ${watching} watching.`,
+    seat: (seat, nick, me, connected, ready, pieces, out, top, streak, watching) =>
+      `Seat ${seat}, ${nick}${me ? " (you)" : ""}: ${connected ? (ready ? "ready" : "connected") : "disconnected"}${pieces > 0 ? `, ${pieces} ${pieces === 1 ? "Piece" : "Pieces"}` : ""}${out ? ", out" : ""}${watching ? ", watching" : ""}${top ? ", top of the last game" : ""}${streak > 0 ? `, ${streak} in a row at the top` : ""}`,
     knockoutOff: "Knockout: off",
     knockoutOn: "Knockout: on",
     knockoutHelp: "Last place sits out; the last one in wins. A room rule, not the show's.",
@@ -942,6 +961,7 @@ const en: typeof ko = {
     host: "Host",
     offline: "Offline",
     out: "Out",
+    watching: "Watching",
     team: (team) => `Team ${team}`,
   },
   bar: {

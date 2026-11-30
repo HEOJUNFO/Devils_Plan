@@ -177,6 +177,7 @@ const status = el<HTMLElement>("status");
 const players = el<HTMLOListElement>("players");
 const startButton = el<HTMLButtonElement>("start");
 const readyButton = el<HTMLButtonElement>("ready");
+const watchButton = el<HTMLButtonElement>("watch");
 const pingMark = el<HTMLElement>("ping");
 const menuPing = el<HTMLElement>("menu-ping");
 const soundButton = el<HTMLButtonElement>("sound");
@@ -613,7 +614,7 @@ let warming: ReturnType<typeof setTimeout> | null = null;
  * goes on from them: the room's answer is a moment away, and a button that
  * stays as it was until then reads as a press not taken.
  */
-let asked: { listed?: boolean; turnSeconds?: number; variant?: string; team?: number; ready?: boolean; wish?: GameId | null } = {};
+let asked: { listed?: boolean; turnSeconds?: number; variant?: string; team?: number; ready?: boolean; watching?: boolean; wish?: GameId | null } = {};
 /** The game (by when it started) over whose results the host was told in the chat that some asked for another; `null` for none. Said once a game. */
 let wishesSaidFor: number | null = null;
 /** The time the room last said its people meet, as this page last noted it in the chat; `null` for none. A change is said once. */
@@ -2753,6 +2754,7 @@ function showLobby(message = ""): void {
   currentView = null;
   syncTally();
   codeHide.hidden = true;
+  watchButton.hidden = true;
   hostAsked = false;
   showSeatMenu(null);
   swapSheet.hidden = true;
@@ -3585,7 +3587,7 @@ function renderRoom(code: string, view: LobbyView): void {
     const player = bySlot.get(slot);
     const row = document.createElement("li");
     const words = player
-      ? WORDS.room.seat(slot + 1, player.nick, slot === view.you, player.connected, player.ready, player.pieces ?? 0, player.out === true, player.top === true, streakOf(player.streak ?? 0, topsConfig))
+      ? WORDS.room.seat(slot + 1, player.nick, slot === view.you, player.connected, player.ready, player.pieces ?? 0, player.out === true, player.top === true, streakOf(player.streak ?? 0, topsConfig), player.watching === true)
       : WORDS.room.emptySeat(slot + 1);
     if (player !== undefined && hosting && slot !== view.you) {
       const pick = document.createElement("button");
@@ -3639,6 +3641,13 @@ function renderRoom(code: string, view: LobbyView): void {
   readyButton.hidden = isHost;
   readyButton.textContent = amReady ? WORDS.room.unready : WORDS.room.ready;
   readyButton.setAttribute("aria-pressed", String(amReady));
+  // Everyone's own, the host's too: to watch the room's games and not to play them, until it is pressed again.
+  if (asked.watching === (me?.watching === true)) delete asked.watching;
+  const amWatching = asked.watching ?? me?.watching === true;
+  watchButton.hidden = false;
+  watchButton.textContent = amWatching ? WORDS.room.watchOn : WORDS.room.watchOff;
+  watchButton.setAttribute("aria-pressed", String(amWatching));
+  watchButton.title = WORDS.room.watchHelp;
   // the same word, where it is said from the results of a game that is over
   syncAgain();
   // the rules, if they are open over this room, are said to be
@@ -3715,8 +3724,12 @@ function renderRoom(code: string, view: LobbyView): void {
   const broken = [...sizes].find(([, size]) => size !== game.teamSize);
   // A game starts with as many as it takes at least: one, in a game that can be played alone. Teams
   // change nothing in that: one team, or one player, is enough where one player is.
-  // in a room playing 탈락전 the game is for those still in
-  const playing = view.knockout === true ? connected.filter((p) => !p.out) : connected;
+  // in a room playing 탈락전 the game is for those still in, and in any room not for those who have chosen to watch
+  // (the reader's own press counts at once, as the button says it)
+  const watches = (p: (typeof connected)[number]): boolean => (p.slot === view.you ? amWatching : p.watching === true);
+  const stillIn = view.knockout === true ? connected.filter((p) => !p.out) : connected;
+  const playing = stillIn.filter((p) => !watches(p));
+  const watchers = stillIn.length - playing.length;
   const enough = wantBots || (playing.length >= game.minPlayers && playing.length <= game.maxPlayers);
   // Everyone who is to play is on one full team: the game starts, with nobody to beat to an answer. Friends who
   // came to play each other are told before they start, not by a game that is over in two answers.
@@ -3726,25 +3739,34 @@ function renderRoom(code: string, view: LobbyView): void {
   startButton.setAttribute("aria-busy", String(startAsked));
   // whoever sits out of the room's 탈락전 has nothing to be ready for (the room does not count them either)
   const sittingOut = view.knockout === true && mine?.out === true;
-  readyButton.disabled = sittingOut;
+  // nor has someone who watches, and they are on no team
+  readyButton.disabled = sittingOut || amWatching;
+  teamButton.disabled = amWatching;
   const alone = connected.length === 1 && game.minPlayers === 1;
   // everyone but the host who is to play has said they are ready: the room now waits on its host alone
   const others = playing.filter((p) => p.slot !== view.host);
   const allReady = others.length > 0 && others.every((p) => (p.slot === view.you ? amReady : p.ready));
   // 탈락전 has put out so many that those left are too few for this game: it goes on with another game
-  const short = playing.length < connected.length && playing.length < game.minPlayers;
+  const short = stillIn.length < connected.length && stillIn.length < game.minPlayers;
   hint = hostAsked
     ? WORDS.room.hostAsked
     : !enough
       ? short
-        ? WORDS.room.knockoutShort(game.minPlayers, playing.length)
-        : isHost && view.players.length === 1
-          ? view.listed
-            ? WORDS.room.hostAloneListed(game.minPlayers, meetSaid())
-            : WORDS.room.hostAlone(game.minPlayers)
-          : WORDS.room.needPlayers(game.minPlayers, playing.length)
+        ? WORDS.room.knockoutShort(game.minPlayers, stillIn.length)
+        : watchers > 0
+          ? // some of those here watch, and those left are too few: said before anything else, the reader may be one of them
+            WORDS.room.needPlayersWatching(game.minPlayers, playing.length, watchers)
+          : isHost && view.players.length === 1
+            ? view.listed
+              ? WORDS.room.hostAloneListed(game.minPlayers, meetSaid())
+              : WORDS.room.hostAlone(game.minPlayers)
+            : WORDS.room.needPlayers(game.minPlayers, playing.length)
       : sittingOut && !isHost
         ? WORDS.room.knockoutWatching
+      : amWatching
+        ? isHost
+          ? WORDS.room.hostWatching
+          : WORDS.room.watching
       : broken !== undefined
         ? WORDS.room.brokenTeam(broken[0], broken[1], game.teamSize)
       : oneSide !== null
@@ -4437,6 +4459,13 @@ readyButton.addEventListener("click", () => {
   if (view === null) return;
   const ready = !(asked.ready ?? view.players.find((p) => p.slot === view.you)?.ready ?? false);
   askRoom({ type: "ready", ready }, { ready });
+});
+watchButton.addEventListener("click", () => {
+  const view = currentView;
+  if (view === null) return;
+  const watching = !(asked.watching ?? view.players.find((p) => p.slot === view.you)?.watching === true);
+  // someone who watches is ready for nothing and on no team: the room takes both back, and the buttons say so at once
+  askRoom({ type: "watch", on: watching }, watching ? { watching, ready: false, team: 0 } : { watching });
 });
 // The host presses a player's figure, or their name, for what can be done with them.
 sceneCanvas.addEventListener("click", (event) => {

@@ -33,6 +33,7 @@ import {
   setGame,
   setListed,
   setReady,
+  setWatching,
   setWhen,
   setWish,
   setTeam,
@@ -427,7 +428,7 @@ export class GameRoom extends Server<Env> {
         ? "setting"
         : parsed.type === "rtc"
           ? "signal"
-          : parsed.type === "team" || parsed.type === "ready" || parsed.type === "reading" || parsed.type === "wish"
+          : parsed.type === "team" || parsed.type === "ready" || parsed.type === "watch" || parsed.type === "reading" || parsed.type === "wish"
             ? "choice"
             : "other";
     if (parsed.type !== "chat" && parsed.type !== "quick" && parsed.type !== "leave" && !this.withinPace(seat.slot, sort)) {
@@ -452,6 +453,7 @@ export class GameRoom extends Server<Env> {
     else if (parsed.type === "poke") this.handlePoke();
     else if (parsed.type === "team") this.handleTeam(connection, seat, parsed.team);
     else if (parsed.type === "ready") await this.handleReady(seat, parsed.ready);
+    else if (parsed.type === "watch") await this.handleWatch(connection, seat, parsed.on);
     else if (parsed.type === "reading") this.handleReading(connection, seat, parsed.reading);
     else if (parsed.type === "wish") this.handleWish(connection, seat, parsed.game);
     else if (parsed.type === "when") this.handleWhen(connection, seat.slot, parsed.at);
@@ -913,6 +915,8 @@ export class GameRoom extends Server<Env> {
   private handleTeam(connection: Connection<ConnectionState>, seat: Seat, team: number): void {
     const lobby = this.lobby;
     if (lobby === null) return;
+    // someone who watches the room's games is on no team: the press of a page that had not heard yet is let go
+    if (team !== 0 && findPlayer(lobby, seat.token)?.watching === true) return;
     const next = setTeam(lobby, seat.token, team, config);
     if (next === null) return this.refuse(connection, "bad-setting");
     if (next === lobby) return;
@@ -924,10 +928,31 @@ export class GameRoom extends Server<Env> {
   private async handleReady(seat: Seat, ready: boolean): Promise<void> {
     const lobby = this.lobby;
     if (lobby === null || this.playing() || (ready && this.hostSlot() === seat.slot)) return;
+    // nor for someone who watches the room's games: they have nothing to be ready for
+    if (ready && findPlayer(lobby, seat.token)?.watching === true) return;
     const next = setReady(lobby, seat.token, ready);
     if (next === lobby) return;
     this.saveLobby(next);
     this.broadcastLobby();
+    await this.scheduleHost();
+  }
+
+  /**
+   * Notes that a player watches the room's games and does not play them, or
+   * plays again. Anyone may say it of themselves, the host too, who still
+   * starts the games; not while a game is being played, which is for those
+   * who were in when it started. Kept with the player in the room's state,
+   * as "ready" is: it holds over game after game until they take it back.
+   */
+  private async handleWatch(connection: Connection<ConnectionState>, seat: Seat, on: boolean): Promise<void> {
+    const lobby = this.lobby;
+    if (lobby === null) return;
+    if (this.playing()) return this.refuse(connection, "already-playing");
+    const next = setWatching(lobby, seat.token, on);
+    if (next === lobby) return;
+    this.saveLobby(next);
+    this.broadcastLobby();
+    // who is left to play may now all be ready, or be too few: whether the room waits on its host has changed
     await this.scheduleHost();
   }
 
@@ -1153,15 +1178,17 @@ export class GameRoom extends Server<Env> {
     const starter = lobby?.players.find((p) => p.slot === slot);
     if (!lobby || !starter) return;
     const presence = this.presence();
-    // In a room playing 탈락전 the game is for those still in, and the room's host starts it, sitting out or
-    // not. A game takes its start from whoever of its own players came into the room first, who may not be
-    // the room's host here: the room checks the host itself and asks in that player's name.
-    const knockout = lobby.knockout === true;
+    // In a room playing 탈락전 the game is for those still in, and in any room it is not for those who have chosen
+    // to watch; the room's host starts it, sitting out or watching or not. A game takes its start from whoever of
+    // its own players came into the room first, who may not be the room's host here: the room checks the host
+    // itself and asks in that player's name. (`knockout` below: either of the two.)
+    const knockout = lobby.knockout === true || lobby.players.some((p) => p.watching === true);
     if (knockout && this.hostSlot() !== slot) return this.refuse(connection, "not-host");
     const seated = playersIn(lobby).filter((p) => presence.connected.has(p.token));
     const first = [...seated].sort((a, b) => (a.seq ?? a.slot) - (b.seq ?? b.slot))[0];
-    // Nobody still in is connected (the last of them dropped as the host pressed): said as what it is. Asked in
-    // the host's own name, a game would answer a host who is sitting out that only the host may start.
+    // Nobody still in is connected (the last of them dropped as the host pressed, or everyone here watches): said
+    // as what it is. Asked in the host's own name, a game would answer a host who is sitting out that only the
+    // host may start.
     if (knockout && first === undefined) return this.refuse(connection, "too-few");
     const result = this.host().start(
       this.session,
@@ -1189,7 +1216,7 @@ export class GameRoom extends Server<Env> {
     // For the log: which game, and how many people sat down to it. Never the room's code or a name.
     const tally = this.tally();
     this.save(TALLY_KEY, { ...tally, games: tally.games + 1, began: Date.now() } satisfies Tally);
-    // those who play it: in a room playing 탈락전 the ones sitting out are connected and are not at the table
+    // those who play it: the ones sitting out of a room's 탈락전, and the ones watching, are connected and are not at the table
     console.log(`game started: ${gameOf(lobby)} ${seated.length} players`);
     this.count({ type: "started", game: gameOf(lobby), players: seated.length });
     await this.commitSession(result.session);

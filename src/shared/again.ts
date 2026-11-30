@@ -17,6 +17,8 @@ export interface AgainPlayer {
   ready: boolean;
   /** Whether they sit the room's games out (탈락전). */
   out: boolean;
+  /** There while they have chosen to watch the room's games and not to play them. */
+  watching?: true;
 }
 
 /** What the results say of another game. */
@@ -25,7 +27,7 @@ export interface Again {
   count: number;
   /** Whether the reader has. */
   mine: boolean;
-  /** Whether the reader can say so, or take it back: not the host, who starts it, nor someone sitting the room's games out. */
+  /** Whether the reader can say so, or take it back: not the host, who starts it, nor someone sitting the room's games out or watching them by choice. */
   press: boolean;
 }
 
@@ -39,7 +41,7 @@ export interface Again {
  */
 export function againOf(players: readonly AgainPlayer[], you: number, host: boolean, knockout: boolean, asked?: boolean): Again | null {
   const me = players.find((player) => player.slot === you);
-  const press = me !== undefined && !host && !(knockout && me.out);
+  const press = me !== undefined && !host && !(knockout && me.out) && me.watching !== true;
   const mine = press && (asked ?? me.ready);
   const count = players.filter((player) => player.slot !== you && player.ready).length + (mine ? 1 : 0);
   return press || count > 0 ? { count, mine, press } : null;
@@ -54,7 +56,7 @@ export interface WaitingPlayer extends AgainPlayer {
 /**
  * Whether the room waits on its host alone, as a page reads it from what
  * the room shows everyone: someone else is there, everyone else who is
- * there and not sitting the games out has said they are ready (from the
+ * there and neither sitting the games out nor watching them has said they are ready (from the
  * waiting room, or with "one more" over the results), and there are as many
  * as the room's game takes at least (`least`), so that the host could start
  * it. It is the room's own rule (`waitingOnHost` of `lobby.ts`) over the
@@ -64,7 +66,7 @@ export interface WaitingPlayer extends AgainPlayer {
  */
 export function waitsOnHost(players: readonly WaitingPlayer[], host: number | null, knockout: boolean, least: number): boolean {
   if (host === null) return false;
-  const playing = knockout ? players.filter((player) => !player.out) : players;
+  const playing = players.filter((player) => !(knockout && player.out) && player.watching !== true);
   const others = playing.filter((player) => player.slot !== host && player.connected);
   if (others.length + (playing.some((player) => player.slot === host) ? 1 : 0) < least) return false;
   return others.length > 0 && others.every((player) => player.ready);
