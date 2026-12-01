@@ -1,0 +1,5 @@
+{
+  "easy": { "width": 7, "height": 7, "numbers": 30, "looks": [0, 5], "deepest": [0, 5], "many": 48 },
+  "normal": { "width": 7, "height": 7, "numbers": 22, "looks": [10, 20], "deepest": [8, 25], "many": 48 },
+  "hard": { "width": 10, "height": 10, "numbers": 46, "looks": [22, 45], "deepest": [15, 40], "many": 48 }
+}

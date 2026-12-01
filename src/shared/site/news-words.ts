@@ -59,6 +59,15 @@ const CODE = name("secret-code");
 /** The days, newest first. */
 export const NEWS: NewsDay[] = [
   {
+    date: "2026-12-01",
+    lines: [
+      {
+        ko: `${FENCE.ko}: 난이도가 생겼습니다. 방장이 대기실에서 「난이도 초급」을 눌러 초급, 중급, 고급 가운데 고릅니다. 초급은 숫자가 많고, 중급은 숫자가 적어 한 수 앞을 읽어야 하는 곳이 많으며, 고급은 판이 가로세로 10칸으로 넓고 제한 시간이 30분입니다. 문제는 난이도마다 마흔여덟 개이고, 어느 문제도 찍지 않고 풀립니다.`,
+        en: `${FENCE.en}: the puzzle now comes in three levels. The host presses "Easy puzzle" in the waiting room to choose easy, medium or hard. An easy puzzle has many numbers; a medium one has fewer, and more places where you have to think one step ahead; a hard one is on a larger board, 10 squares by 10, with 30 minutes to solve it. Each level has forty-eight puzzles, and none of them needs a guess.`,
+      },
+    ],
+  },
+  {
     date: "2026-11-30",
     lines: [
       {

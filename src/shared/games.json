@@ -481,7 +481,29 @@
     "maxPlayers": 6,
     "teamSize": 0,
     "turns": false,
-    "variants": []
+    "variants": [
+      {
+        "id": "easy",
+        "title": {
+          "ko": "난이도 초급",
+          "en": "Easy puzzle"
+        }
+      },
+      {
+        "id": "normal",
+        "title": {
+          "ko": "난이도 중급",
+          "en": "Medium puzzle"
+        }
+      },
+      {
+        "id": "hard",
+        "title": {
+          "ko": "난이도 고급",
+          "en": "Hard puzzle"
+        }
+      }
+    ]
   },
   "secret-code": {
     "title": {

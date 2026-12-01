@@ -9,7 +9,8 @@
  * buzzer and has it checked. A fence that is right passes; the game goes on
  * for the others, and the one who has not passed when all the others have is
  * last. The show says no more than that: what a wrong fence costs, how long
- * there is and how large the board is are filled in for a room.
+ * there is, how large the board is and how hard the puzzle is are filled in
+ * for a room, which chooses between levels of puzzles.
  *
  * Everything here is a pure function of what it is given. A state is plain
  * JSON. A fence is its player's alone until the game is over:
@@ -22,12 +23,22 @@ import { faultOf, puzzleOf, sidesOf, type FenceFault, type Puzzle } from "./fenc
 export interface StoredPuzzle {
   rows: string[];
   fence: string;
+  /** The level that draws it ({@link FenceLevel.id}). One with none is drawn by no level: it is kept for a game that was begun on it before the game had levels. */
+  level?: string;
+}
+
+/** How hard a room asks its puzzle to be. Not in the show, which had one puzzle. */
+export interface FenceLevel {
+  /** The name the room asks for it by: a variant of the game (`games.json`). */
+  id: string;
+  /** Seconds the players have. */
+  seconds: number;
 }
 
 /** The numbers of the game. The brief says which are the show's and which are filled in for a room. */
 export interface FenceConfig {
-  /** Seconds the players have. */
-  seconds: number;
+  /** The levels a room chooses between, the one a room that does not choose is given first. */
+  levels: FenceLevel[];
   /** Seconds a player cannot press the buzzer again after a fence that was wrong. */
   lockSeconds: number;
   /** How many players a game takes at least: one, who then has the puzzle to solve with nobody to race. */
@@ -47,9 +58,12 @@ export const CROSS = 2;
 
 /** Whether a game can be played with `config`. Whether each puzzle has its fence, and no other, is for the tests to say. */
 export function isValidConfig(config: FenceConfig): boolean {
-  if (!(config.seconds > 0) || !(config.lockSeconds >= 0) || !isWhole(config.maxPlayers) || config.maxPlayers < 2) return false;
+  if (!(config.lockSeconds >= 0) || !isWhole(config.maxPlayers) || config.maxPlayers < 2) return false;
   if (!isWhole(config.minPlayers) || config.minPlayers < 1 || config.minPlayers > config.maxPlayers) return false;
   if (!Array.isArray(config.puzzles) || config.puzzles.length === 0) return false;
+  if (!Array.isArray(config.levels) || config.levels.length === 0 || new Set(config.levels.map((level) => level.id)).size !== config.levels.length) return false;
+  // every level has its time, and a puzzle to draw
+  if (!config.levels.every((level) => level.seconds > 0 && config.puzzles.some((stored) => stored.level === level.id))) return false;
   return config.puzzles.every((stored) => {
     const puzzle = puzzleOf(stored.rows);
     return puzzle !== null && typeof stored.fence === "string" && stored.fence.length === sidesOf(puzzle) && /^[01]+$/.test(stored.fence);
@@ -161,6 +175,8 @@ export interface FenceView {
   /** The number of the player this is for; `null` for someone watching. */
   you: number | null;
   players: number[];
+  /** The level the game is played at ({@link FenceLevel.id}). */
+  level: string;
   /** The board and its numbers. */
   puzzle: Puzzle;
   /** What this player has on each side; nothing anywhere for someone watching. */
@@ -205,6 +221,12 @@ export function puzzleIn(state: Pick<FenceState, "puzzle">, config: Pick<FenceCo
   return puzzleOf(config.puzzles[state.puzzle].rows) as Puzzle;
 }
 
+/** The level a game is played at: its puzzle's, and the first where the puzzle has none. */
+export function levelIn(state: Pick<FenceState, "puzzle">, config: Pick<FenceConfig, "puzzles" | "levels">): FenceLevel {
+  const id = config.puzzles[state.puzzle].level;
+  return config.levels.find((level) => level.id === id) ?? config.levels[0];
+}
+
 /** The players still at their boards: neither passed nor gone. */
 export function awaited(state: Pick<FenceState, "phase" | "boards">): number[] {
   return state.phase === "ended" ? [] : state.boards.filter((board) => board.done === null && !board.left).map((board) => board.player);
@@ -227,15 +249,21 @@ function closeIfOver(state: FenceState, now?: number): void {
   if (here < Math.min(RACERS, state.players.length)) finish(state, "left", now);
 }
 
-/** Starts a game for `players` on the puzzle `chance` (a number in [0, 1)) draws. */
-export function createGame(start: { players: readonly number[]; now: number; chance: number }, config: FenceConfig): { ok: true; state: FenceState } | { ok: false; reason: FenceStartRefusal } {
+/**
+ * Starts a game for `players` at `level`, on the puzzle of that level
+ * `chance` (a number in [0, 1)) draws. With no level named, or one the game
+ * has not, it is the first.
+ */
+export function createGame(start: { players: readonly number[]; now: number; chance: number; level?: string }, config: FenceConfig): { ok: true; state: FenceState } | { ok: false; reason: FenceStartRefusal } {
   if (!isValidConfig(config)) return { ok: false, reason: "bad-config" };
   if (!Array.isArray(start.players) || !start.players.every((player) => isWhole(player) && player >= 0)) return { ok: false, reason: "bad-players" };
   if (new Set(start.players).size !== start.players.length) return { ok: false, reason: "bad-players" };
   if (start.players.length < config.minPlayers) return { ok: false, reason: "too-few" };
   if (start.players.length > config.maxPlayers) return { ok: false, reason: "too-many" };
   const players = [...start.players].sort((a, b) => a - b);
-  const puzzle = Math.min(config.puzzles.length - 1, Math.max(0, Math.floor((Number.isFinite(start.chance) ? start.chance : 0) * config.puzzles.length)));
+  const level = config.levels.find((each) => each.id === start.level) ?? config.levels[0];
+  const drawn = config.puzzles.flatMap((stored, index) => (stored.level === level.id ? [index] : []));
+  const puzzle = drawn[Math.min(drawn.length - 1, Math.max(0, Math.floor((Number.isFinite(start.chance) ? start.chance : 0) * drawn.length)))];
   const sides = sidesOf(puzzleOf(config.puzzles[puzzle].rows) as Puzzle);
   return {
     ok: true,
@@ -248,7 +276,7 @@ export function createGame(start: { players: readonly number[]; now: number; cha
       passed: [],
       startedAt: start.now,
       at: start.now,
-      until: start.now + config.seconds * 1000,
+      until: start.now + level.seconds * 1000,
       history: [],
       events: 0,
       ended: null,
@@ -392,13 +420,14 @@ export function lockLeft(state: Pick<FenceState, "boards">, player: number | nul
 }
 
 /** The game as `player` sees it (`null`: someone watching): their own fence, how far everyone is, and the puzzle's fence once it is over. */
-export function viewFor(state: FenceState, player: number | null, config: Pick<FenceConfig, "puzzles">): FenceView {
+export function viewFor(state: FenceState, player: number | null, config: Pick<FenceConfig, "puzzles" | "levels">): FenceView {
   const mine = player === null ? undefined : state.boards.find((board) => board.player === player);
   const puzzle = puzzleIn(state, config);
   return {
     phase: state.phase,
     you: mine === undefined ? null : mine.player,
     players: [...state.players],
+    level: levelIn(state, config).id,
     puzzle,
     marks: mine === undefined ? Array.from({ length: sidesOf(puzzle) }, () => NONE) : [...mine.marks],
     fault: mine === undefined ? null : mine.fault,

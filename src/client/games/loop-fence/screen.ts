@@ -19,6 +19,7 @@
 import { across, countAround, endsOf, sidesOf, upright, type Puzzle } from "../../../shared/games/loop-fence/fence";
 import { CROSS, FENCE, NONE, markOn, type FenceAction, type FenceEvent } from "../../../shared/games/loop-fence/rules";
 import { hits, type Box, type Press, type Reach } from "../../../shared/frame";
+import { GAMES } from "../../../shared/games";
 import type { ServerMessage } from "../../../shared/protocol";
 import type { VoiceMark } from "../../../shared/voice";
 import { fenceWaits } from "../../../shared/waits";
@@ -27,6 +28,7 @@ import { C } from "../../game/palette";
 import { pixelFont } from "../../game/pixel-font";
 import { AGAIN_REACH, LOBBY_REACH, RESULTS_PRESS_HOLD, watchPointer } from "../../game/pointer";
 import { isMuted, setMuted, sfx, startAudio } from "../../game/sound";
+import { lang } from "../../lang";
 import { TOUCH } from "../../touch";
 import { WORDS as PAGE } from "../../words";
 import { LOG_PITCH, PANEL_WIDTH, entryAt, isCrowded, panelLayout } from "../panel";
@@ -85,6 +87,8 @@ const SIDE_X = 6;
 const SIDE_Y = 38;
 const BUZZ_RECT: Box = [6, 150, 98, 30];
 const CLEAR_RECT: Box = [6, 186, 98, 18];
+/** Under the two buttons: the level the game is played at, in the words the waiting room chose it by. */
+const LEVEL_Y = 207;
 /** Seconds a first press on "clear" waits for the second. */
 const CLEAR_WAIT = 3;
 /** The ground the board lies on, a dot, a piece of fence, and the mark where a press would draw. */
@@ -501,10 +505,12 @@ export function createFenceScreen(canvas: HTMLCanvasElement, handlers: FenceHand
     }
   }
 
-  /** Left of the board: how much is drawn, what a press does, and the two buttons; the word over the puzzle's fence once the game is over. */
+  /** Left of the board: how much is drawn, what a press does, the two buttons, and under them the game's level; the word over the puzzle's fence once the game is over. */
   function drawSide(): void {
     if (latest === null) return;
     const view = latest.view;
+    const level = GAMES["loop-fence"].variants.find((each) => each.id === view.level);
+    if (level !== undefined) pen.txt(pen.fit(level.title[lang], 98), SIDE_X, LEVEL_Y, C.dim);
     if (view.answer !== null) {
       pen.txt(WORDS.side.answer, SIDE_X, SIDE_Y, C.teal);
       return;

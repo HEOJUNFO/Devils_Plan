@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { across, cluesOf, countAround, endsOf, faultOf, isLoop, puzzleOf, sidesAround, sidesOf, upright, type Puzzle } from "../../../src/shared/games/loop-fence/fence";
+import { gradeOf } from "../../../src/shared/games/loop-fence/grade";
+import levels from "../../../src/shared/games/loop-fence/puzzle-levels.json";
 import puzzles from "../../../src/shared/games/loop-fence/puzzles.json";
 import { fencesOf } from "../../../src/shared/games/loop-fence/solve";
 import { NUMBERS } from "./documented";
@@ -135,18 +137,56 @@ describe("the search for a puzzle's fences", () => {
 describe("the puzzles the game comes with", () => {
   const read = puzzles.map((stored) => ({ stored, puzzle: puzzleOf(stored.rows) as Puzzle }));
 
-  it("are 48 boards of seven squares by seven, no two the same", () => {
-    expect(read).toHaveLength(48);
-    expect(read.every(({ puzzle }) => puzzle !== null && puzzle.width === 7 && puzzle.height === 7)).toBe(true);
+  const LEVELS = Object.entries(levels);
+  const within = (value: number, [from, to]: number[]): boolean => value >= from && value <= to;
+
+  it("are 48 boards for each of three levels, no two the same: seven squares by seven, and ten by ten for the hardest", () => {
+    expect(LEVELS.map(([id, level]) => [id, level.width, level.height, level.many])).toEqual([
+      ["easy", 7, 7, 48],
+      ["normal", 7, 7, 48],
+      ["hard", 10, 10, 48],
+    ]);
+    for (const [id, level] of LEVELS) {
+      const drawn = read.filter(({ stored }) => stored.level === id);
+      expect(drawn, id).toHaveLength(level.many);
+      expect(drawn.every(({ puzzle }) => puzzle.width === level.width && puzzle.height === level.height), id).toBe(true);
+    }
     expect(new Set(puzzles.map((stored) => stored.rows.join("/"))).size).toBe(puzzles.length);
   });
 
-  it("have only the numbers the show's squares hold, on 26 of the 49 squares", () => {
-    for (const { puzzle } of read) {
+  it("keep the 48 puzzles of before the levels where they were, for a game a room had stored", () => {
+    // (made 2026-11-27: seven by seven, 26 numbers; those that grade as no level are drawn by none)
+    const before = read.slice(0, 48);
+    expect(before.every(({ puzzle }) => puzzle.width === 7 && puzzle.height === 7 && puzzle.clues.filter((clue) => clue !== null).length === 26)).toBe(true);
+    expect(before[0].stored.rows).toEqual(["3.110..", ".2....0", "3132201", "..1.2..", ".010..2", "2..3.1.", "1.11..0"]);
+    expect(read.filter(({ stored }) => stored.level === undefined).every((each) => before.includes(each))).toBe(true);
+    expect(read.every(({ stored }) => stored.level === undefined || Object.hasOwn(levels, stored.level))).toBe(true);
+  });
+
+  it("have only the numbers the show's squares hold, and no more of them than their level leaves", () => {
+    read.forEach(({ stored, puzzle }, index) => {
       const numbers = puzzle.clues.filter((clue): clue is number => clue !== null);
       expect(numbers.every((clue) => NUMBERS.includes(clue))).toBe(true);
-      expect(numbers).toHaveLength(26);
+      if (index >= 48) expect(numbers, `${index}`).toHaveLength(levels[stored.level as keyof typeof levels].numbers);
+    });
+  });
+
+  it("each grade as their level does: solved with no guess, in the looks ahead the level takes, none farther than it allows", () => {
+    for (const { stored, puzzle } of read) {
+      if (stored.level === undefined) continue;
+      const level = levels[stored.level as keyof typeof levels];
+      const grade = gradeOf(puzzle);
+      expect(grade.solved, stored.rows.join("/")).toBe(true);
+      expect(grade.fence?.map((on) => (on ? "1" : "0")).join("")).toBe(stored.fence);
+      expect(within(grade.looks, level.looks), `${stored.level} looks ${grade.looks}`).toBe(true);
+      expect(within(grade.deepest, level.deepest), `${stored.level} deepest ${grade.deepest}`).toBe(true);
     }
+  });
+
+  it("are harder level by level: an easy one takes five looks ahead at most, the others ten or more, the hardest twenty-two", () => {
+    expect([levels.easy.looks[1], levels.normal.looks[0], levels.hard.looks[0]]).toEqual([5, 10, 22]);
+    expect(levels.easy.deepest[1]).toBeLessThan(levels.normal.deepest[0]);
+    expect(levels.easy.numbers).toBeGreaterThan(levels.normal.numbers);
   });
 
   it("each have the fence stored with them, and no other", () => {
@@ -155,5 +195,43 @@ describe("the puzzles the game comes with", () => {
       expect(faultOf(puzzle, fence)).toBeNull();
       expect(fencesOf(puzzle, 2)).toEqual([fence]);
     }
+  });
+});
+
+describe("the grade of a puzzle", () => {
+  it("takes no look ahead where the plain steps come to the fence", () => {
+    // every square with its number, round one square in a corner: the noughts leave no side but the fence's
+    const on = board(3, 3);
+    const fence = round(on, [0]);
+    const grade = gradeOf({ ...on, clues: cluesOf(on, fence) });
+    expect(grade).toEqual({ solved: true, looks: 0, deepest: 0, fence });
+  });
+
+  it("counts a look ahead where the plain steps have nowhere to begin", () => {
+    // no nought and no square that needs every side it has: the 3 in the corner has its two outer sides only because the corner's dot cannot have one piece
+    const on = board(2, 2);
+    const puzzle: Puzzle = { ...on, clues: [3, 1, null, null] };
+    const fence = bound(on, [0, 2]);
+    expect(fencesOf(puzzle, 2)).toEqual([fence]);
+    const grade = gradeOf(puzzle);
+    expect(grade.solved).toBe(true);
+    expect(grade.looks).toBeGreaterThan(0);
+    expect(grade.deepest).toBeGreaterThan(0);
+    expect(grade.fence).toEqual(fence);
+  });
+
+  it("is not solved where there is no fence, or more than one", () => {
+    expect(gradeOf({ width: 2, height: 1, clues: [3, 3] }).solved).toBe(true);
+    expect(gradeOf({ width: 1, height: 1, clues: [3] })).toMatchObject({ solved: false, fence: null });
+    expect(gradeOf(board(2, 2))).toMatchObject({ solved: false, fence: null });
+  });
+
+  it("never draws a second fence, nor closes one while a number is not met", () => {
+    // two 3s far apart on a board whose only fence goes round both
+    const on = board(4, 1);
+    const fence = bound(on, [0, 1, 2, 3]);
+    const grade = gradeOf({ ...on, clues: [3, null, null, 3] });
+    expect(grade.solved).toBe(true);
+    expect(grade.fence).toEqual(fence);
   });
 });

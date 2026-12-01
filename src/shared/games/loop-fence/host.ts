@@ -21,6 +21,7 @@ import {
   closeIfLeft,
   createGame,
   deadline as rulesDeadline,
+  levelIn,
   lockLeft,
   parseAction,
   placesOf,
@@ -111,8 +112,8 @@ export interface FenceTablePlayer {
 /** What one player is sent about the game. */
 export interface FenceSnapshot {
   startedAt: number;
-  /** The numbers of the rules the screen draws the board with, and its sheet is written with. */
-  rules: Pick<FenceConfig, "seconds" | "lockSeconds">;
+  /** The numbers of the rules the screen's sheet is written with: the time the game's level gives, and how long a wrong fence locks the buzzer. */
+  rules: { seconds: number; lockSeconds: number };
   view: FenceView;
   players: FenceTablePlayer[];
   /**
@@ -216,9 +217,9 @@ export const fenceHost: GameHost<FenceSession, FenceHostRefusal> = {
         seats.push({ id, token: null, nick: `봇 ${seats.filter((seat) => seat.token === null).length + 1}` });
       }
     }
-    // the puzzle is drawn by the room's chance
+    // the puzzle is drawn by the room's chance, from those of the level the room asks for (the game's variant)
     const drawn = nextRandom(seedFrom(request.seed ^ 0x1f83d9ab));
-    const created = createGame({ players: seats.map((seat) => seat.id), now: request.now, chance: drawn.value }, config);
+    const created = createGame({ players: seats.map((seat) => seat.id), now: request.now, chance: drawn.value, level: request.variant }, config);
     if (!created.ok) return refuse(created.reason);
     seats.sort((a, b) => a.id - b.id);
     const session: FenceSession = {
@@ -268,7 +269,7 @@ export const fenceHost: GameHost<FenceSession, FenceHostRefusal> = {
     const at = session.frozenAt ?? now;
     return {
       startedAt: session.startedAt,
-      rules: { seconds: config.seconds, lockSeconds: config.lockSeconds },
+      rules: { seconds: levelIn(state, config).seconds, lockSeconds: config.lockSeconds },
       view: viewFor(state, seat?.id ?? null, config),
       players: session.players.map((player) => ({
         id: player.id,

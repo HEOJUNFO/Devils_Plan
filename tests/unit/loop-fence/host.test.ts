@@ -8,7 +8,8 @@ import puzzles from "../../../src/shared/games/loop-fence/puzzles.json";
 
 const T0 = 2_000_000;
 const STEP_MS = botJson.stepSeconds * 1000;
-const ALL_MS = configJson.seconds * 1000;
+/** (the time of the first level, which a room that chooses none plays at) */
+const ALL_MS = configJson.levels[0].seconds * 1000;
 const LOCK_MS = configJson.lockSeconds * 1000;
 
 const people = (count: number): Candidate[] => Array.from({ length: count }, (_, slot) => ({ slot, token: `t${slot}`, nick: `P${slot}`, seq: slot }));
@@ -71,6 +72,25 @@ describe("starting 울타리 치기 in a room", () => {
     const drawn = new Set(Array.from({ length: 40 }, (_, seed) => started(2, { seed: seed * 7919 }).session.state.puzzle));
     expect(drawn.size).toBeGreaterThan(10);
     expect([...drawn].every((puzzle) => puzzle >= 0 && puzzle < puzzles.length)).toBe(true);
+  });
+
+  it("draws a puzzle of the level the room chose, the game's variant, and gives that level's time", () => {
+    for (const level of configJson.levels) {
+      for (const seed of [1, 7919, 104_729]) {
+        const { session, presence } = started(2, { seed, variant: level.id });
+        expect(puzzles[session.state.puzzle].level).toBe(level.id);
+        expect(fenceHost.deadline(session)).toBe(T0 + level.seconds * 1000);
+        const sent = seen(session, "t0", presence, T0);
+        expect(sent.view.level).toBe(level.id);
+        expect(sent.rules).toEqual({ seconds: level.seconds, lockSeconds: configJson.lockSeconds });
+      }
+    }
+    // a room that chose none, or names what the game has not, plays the first
+    expect(puzzles[started(2).session.state.puzzle].level).toBe(configJson.levels[0].id);
+    expect(started(2, { variant: "harder" }).session.state.puzzle).toBe(started(2).session.state.puzzle);
+    // the hardest is on a larger board
+    const hard = seen(started(2, { variant: "hard" }).session, "t0", all(people(2)), T0).view;
+    expect([hard.puzzle.width, hard.puzzle.height, hard.marks.length]).toEqual([10, 10, 220]);
   });
 
   it("gives twenty minutes, whatever the room's limit on a turn", () => {
@@ -170,9 +190,17 @@ describe("the bot of 울타리 치기", () => {
     expect(session.state.boards[1].wrong).toBe(0);
   });
 
-  it("is done well inside the time on the longest fence the game has", () => {
-    const longest = Math.max(...puzzles.map((stored) => [...stored.fence].filter((side) => side === "1").length));
-    expect(STEP_MS * (longest + 1)).toBeLessThan(ALL_MS / 2);
+  it("is done well inside the time on the longest fence each level has", () => {
+    for (const level of configJson.levels) {
+      const longest = Math.max(...puzzles.filter((stored) => stored.level === level.id).map((stored) => [...stored.fence].filter((side) => side === "1").length));
+      expect(STEP_MS * (longest + 1), level.id).toBeLessThan((level.seconds * 1000) / 2);
+    }
+  });
+
+  it("draws the fence of a puzzle of the hardest level and passes", () => {
+    let { session, presence } = started(1, { bots: true, variant: "hard" });
+    for (let step = 0; step < 400 && fenceHost.running(session); step++) session = fenceHost.tick(session, presence, fenceHost.deadline(session) as number);
+    expect([session.state.ended, session.state.passed]).toEqual(["played", [1]]);
   });
 });
 

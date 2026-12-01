@@ -12,6 +12,7 @@ import {
   deadline,
   FENCE,
   isValidConfig,
+  levelIn,
   lockLeft,
   markOn,
   NONE,
@@ -28,10 +29,13 @@ import { SHOW_PASSED, SHOW_PLAYERS } from "./documented";
 const config: FenceConfig = { ...configJson, puzzles };
 const T0 = 1_000_000;
 const LOCK_MS = config.lockSeconds * 1000;
-const ALL_MS = config.seconds * 1000;
+/** (the time of the first level, which a game that names none is played at) */
+const ALL_MS = config.levels[0].seconds * 1000;
+/** Where the puzzles of level `id` are among the game's. */
+const placesOfLevel = (id: string): number[] => puzzles.flatMap((stored, index) => (stored.level === id ? [index] : []));
 
-function game(players: number[] = [0, 1], chance = 0): FenceState {
-  const created = createGame({ players, now: T0, chance }, config);
+function game(players: number[] = [0, 1], chance = 0, level?: string): FenceState {
+  const created = createGame({ players, now: T0, chance, level }, config);
   if (!created.ok) throw new Error(created.reason);
   return created.state;
 }
@@ -60,7 +64,11 @@ describe("the numbers of 울타리 치기", () => {
     expect(isValidConfig(config)).toBe(true);
     expect(isValidConfig({ ...config, puzzles: [] })).toBe(false);
     expect(isValidConfig({ ...config, puzzles: [{ rows: ["3.", ".0"], fence: "1" }] })).toBe(false);
-    expect(isValidConfig({ ...config, seconds: 0 })).toBe(false);
+    expect(isValidConfig({ ...config, levels: [] })).toBe(false);
+    expect(isValidConfig({ ...config, levels: [{ id: "easy", seconds: 0 }] })).toBe(false);
+    expect(isValidConfig({ ...config, levels: [...config.levels, config.levels[0]] })).toBe(false);
+    // a level with no puzzle to draw
+    expect(isValidConfig({ ...config, levels: [...config.levels, { id: "harder", seconds: 60 }] })).toBe(false);
     expect(isValidConfig({ ...config, minPlayers: 0 })).toBe(false);
     expect(isValidConfig({ ...config, minPlayers: 7 })).toBe(false);
   });
@@ -79,12 +87,49 @@ describe("starting 울타리 치기", () => {
   });
 
   it("draws one puzzle by chance, the same for everyone", () => {
-    expect(game([0, 1], 0).puzzle).toBe(0);
-    expect(game([0, 1], 0.5).puzzle).toBe(24);
-    expect(game([0, 1], 0.999).puzzle).toBe(47);
+    const first = placesOfLevel(config.levels[0].id);
+    expect(first).toHaveLength(48);
+    expect(game([0, 1], 0).puzzle).toBe(first[0]);
+    expect(game([0, 1], 0.5).puzzle).toBe(first[24]);
+    expect(game([0, 1], 0.999).puzzle).toBe(first[47]);
     const state = game([0, 1, 2], 0.5);
     expect(viewFor(state, 0, config).puzzle).toEqual(viewFor(state, 2, config).puzzle);
-    expect(viewFor(state, 0, config).puzzle.clues.map((clue) => (clue === null ? "." : String(clue))).join("")).toBe(puzzles[24].rows.join(""));
+    expect(viewFor(state, 0, config).puzzle.clues.map((clue) => (clue === null ? "." : String(clue))).join("")).toBe(puzzles[first[24]].rows.join(""));
+  });
+
+  it("draws the puzzle from those of the level asked for, and gives the level's time", () => {
+    expect(config.levels.map((level) => level.id)).toEqual(["easy", "normal", "hard"]);
+    for (const level of config.levels) {
+      const places = placesOfLevel(level.id);
+      for (const chance of [0, 0.31, 0.5, 0.999]) {
+        const state = game([0, 1], chance, level.id);
+        expect(places, level.id).toContain(state.puzzle);
+        expect(state.puzzle).toBe(places[Math.floor(chance * places.length)]);
+        expect(deadline(state)).toBe(T0 + level.seconds * 1000);
+        expect(levelIn(state, config)).toEqual(level);
+        expect(viewFor(state, 0, config).level).toBe(level.id);
+        expect(viewFor(state, null, config).level).toBe(level.id);
+      }
+    }
+    // twenty minutes for a board of seven squares by seven, thirty for one of ten by ten
+    expect(config.levels.map((level) => level.seconds)).toEqual([1200, 1200, 1800]);
+  });
+
+  it("plays at the first level where none is asked for, or one the game has not", () => {
+    const first = placesOfLevel(config.levels[0].id);
+    expect(first).toContain(game([0, 1], 0.7).puzzle);
+    expect(game([0, 1], 0.7, "harder").puzzle).toBe(game([0, 1], 0.7).puzzle);
+    expect(viewFor(game([0, 1], 0.7, "harder"), 0, config).level).toBe(config.levels[0].id);
+  });
+
+  it("carries on a game begun on a puzzle no level draws, as one of the first level", () => {
+    // (the puzzles of before 2026-12-01 that grade as none of the levels are kept where they were, for a game a room had stored)
+    const kept = puzzles.findIndex((stored) => stored.level === undefined);
+    expect(kept).toBeGreaterThanOrEqual(0);
+    const state: FenceState = { ...game(), puzzle: kept };
+    expect(levelIn(state, config)).toEqual(config.levels[0]);
+    expect(viewFor(state, 0, config).puzzle.width).toBe(7);
+    expect(passed(state, 0).passed).toEqual([0]);
   });
 
   it("begins with nothing drawn and the time running", () => {

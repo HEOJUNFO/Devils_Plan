@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isDeck } from "../../../src/shared/games/lay-the-grass/cards";
 import grassHosting from "../../../src/shared/games/lay-the-grass/host-config.json";
+import fenceConfig from "../../../src/shared/games/loop-fence/config.json";
 import towerHosting from "../../../src/shared/games/tower-of-equations/host-config.json";
 import marketHosting from "../../../src/shared/games/mystery-stock-market/host-config.json";
 import { isRulebook } from "../../../src/shared/games/mystery-stock-market/rulebook";
@@ -89,8 +90,15 @@ describe("the games a room can be made for", () => {
     expect(GAMES["russian-roulette"].variants.map((each) => each.id)).toEqual(["kept", REVEAL_VARIANT]);
   });
 
-  it("offers a choice of ways in the two games whose hidden part the show gives away, of length in the two games the show gives none, of what is told at the end of the first, of the time to talk in 경매 빙고, and of the first towers of 수식의 탑", () => {
-    expect(GAME_IDS.filter((id) => GAMES[id].variants.length > 0)).toEqual(["russian-roulette", "lay-the-grass", "count-cubes", "memory-poker", "mystery-stock-market", "auction-bingo", "tower-of-equations"]);
+  it("offers a choice of ways in the two games whose hidden part the show gives away, of length in the two games the show gives none, of what is told at the end of the first, of the time to talk in 경매 빙고, of the first towers of 수식의 탑, and of how hard the puzzle of 울타리 치기 is", () => {
+    expect(GAME_IDS.filter((id) => GAMES[id].variants.length > 0)).toEqual(["russian-roulette", "lay-the-grass", "count-cubes", "memory-poker", "mystery-stock-market", "auction-bingo", "tower-of-equations", "loop-fence"]);
+  });
+
+  it("lets a room of 울타리 치기 choose how hard its puzzle is, the easiest first, and has a level in the game's numbers for each", () => {
+    // (a player asked for levels on 2026-12-01: design/games/loop-fence.md)
+    expect(GAMES["loop-fence"].variants.map((each) => each.id)).toEqual(fenceConfig.levels.map((level) => level.id));
+    expect(GAMES["loop-fence"].variants.map((each) => each.title.ko)).toEqual(["난이도 초급", "난이도 중급", "난이도 고급"]);
+    expect(GAMES["loop-fence"].variants.map((each) => each.title.en)).toEqual(["Easy puzzle", "Medium puzzle", "Hard puzzle"]);
   });
 
   it("lets a room of 수식의 탑 begin with towers dealt anew, which it starts with, or with the show's own, and has a way of playing in the host's settings for each", () => {
