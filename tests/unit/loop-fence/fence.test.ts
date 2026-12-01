@@ -181,7 +181,8 @@ describe("the puzzles the game comes with", () => {
       expect(within(grade.looks, level.looks), `${stored.level} looks ${grade.looks}`).toBe(true);
       expect(within(grade.deepest, level.deepest), `${stored.level} deepest ${grade.deepest}`).toBe(true);
     }
-  });
+    // (144 puzzles reasoned out: under a second here, and five on CI's machine before the grader went over only what a change touched)
+  }, 20_000);
 
   it("are harder level by level: an easy one takes five looks ahead at most, the others ten or more, the hardest twenty-two", () => {
     expect([levels.easy.looks[1], levels.normal.looks[0], levels.hard.looks[0]]).toEqual([5, 10, 22]);

@@ -42,13 +42,14 @@ export interface Grade {
   fence: boolean[] | null;
 }
 
-/** The parts of a board the steps go over: of each side its two dots, of each dot its sides, and of each square with a number its four sides. */
+/** The parts of a board the steps go over: of each side its two dots, of each dot its sides, of each square with a number its four sides, and of each side the squares with a number it is a side of (their places in `squares`). */
 interface Board {
   puzzle: Puzzle;
   sides: number;
   ends: [number, number][];
   dots: number[][];
   squares: { clue: number; sides: number[] }[];
+  squaresAt: number[][];
 }
 
 function boardOf(puzzle: Puzzle): Board {
@@ -60,19 +61,40 @@ function boardOf(puzzle: Puzzle): Board {
     dots[b].push(side);
   });
   const squares: Board["squares"] = [];
+  const squaresAt: number[][] = Array.from({ length: sides }, () => []);
   puzzle.clues.forEach((clue, cell) => {
-    if (clue !== null) squares.push({ clue, sides: sidesAround(puzzle, cell) });
+    if (clue === null) return;
+    for (const side of sidesAround(puzzle, cell)) squaresAt[side].push(squares.length);
+    squares.push({ clue, sides: sidesAround(puzzle, cell) });
   });
-  return { puzzle, sides, ends, dots, squares };
+  return { puzzle, sides, ends, dots, squares, squaresAt };
 }
 
 /**
  * Takes the plain steps on `marks` for as long as there are any. `marks` is
  * changed. Returns how many sides that settled, and whether it came to
- * something impossible.
+ * something impossible. With `within` it gives up, as if nothing impossible
+ * were there, once that many sides are settled: a look that has to see so
+ * far is not the nearest.
+ *
+ * `changed` is the one side that differs from marks the steps had all been
+ * taken on; without it every square and dot is gone over. A square or a dot
+ * has a step to take only when one of its sides has changed since it was
+ * last gone over, so only those are: in the order they would be were all of
+ * them gone over, which leaves what is settled, and in what order, the same.
  */
-function settle(board: Board, marks: Uint8Array): { ok: boolean; settled: number } {
+function settle(board: Board, marks: Uint8Array, within = Infinity, changed = -1): { ok: boolean; settled: number } {
   let settled = 0;
+  const squareDue = new Uint8Array(board.squares.length).fill(changed < 0 ? 1 : 0);
+  const dotDue = new Uint8Array(board.dots.length).fill(changed < 0 ? 1 : 0);
+  const touch = (side: number): void => {
+    for (const square of board.squaresAt[side]) squareDue[square] = 1;
+    dotDue[board.ends[side][0]] = 1;
+    dotDue[board.ends[side][1]] = 1;
+  };
+  if (changed >= 0) touch(changed);
+  /** Whether a piece of fence has been drawn since the fence was last looked at as it lies: only then can a side have come to close it. */
+  let drawn = changed < 0 || marks[changed] === ON;
   const count = (sides: readonly number[], what: number): number => {
     let n = 0;
     for (const side of sides) if (marks[side] === what) n += 1;
@@ -83,9 +105,13 @@ function settle(board: Board, marks: Uint8Array): { ok: boolean; settled: number
       if (marks[side] !== OPEN) continue;
       marks[side] = what;
       settled += 1;
+      touch(side);
+      if (what === ON) drawn = true;
     }
   };
   const group = new Int32Array(board.dots.length);
+  /** Of each dot: how many pieces of fence end at it, as of the last time the fence was looked at as it lies. */
+  const pieces = new Uint8Array(board.dots.length);
   const find = (dot: number): number => {
     while (group[dot] !== dot) {
       group[dot] = group[group[dot]];
@@ -95,8 +121,12 @@ function settle(board: Board, marks: Uint8Array): { ok: boolean; settled: number
   };
 
   for (;;) {
+    if (settled >= within) return { ok: true, settled };
     const before = settled;
-    for (const square of board.squares) {
+    for (let at = 0; at < board.squares.length; at++) {
+      if (squareDue[at] === 0) continue;
+      squareDue[at] = 0;
+      const square = board.squares[at];
       const on = count(square.sides, ON);
       const open = count(square.sides, OPEN);
       if (on > square.clue || on + open < square.clue) return { ok: false, settled };
@@ -104,7 +134,10 @@ function settle(board: Board, marks: Uint8Array): { ok: boolean; settled: number
       if (on === square.clue) give(square.sides, OFF);
       else if (on + open === square.clue) give(square.sides, ON);
     }
-    for (const sides of board.dots) {
+    for (let dot = 0; dot < board.dots.length; dot++) {
+      if (dotDue[dot] === 0) continue;
+      dotDue[dot] = 0;
+      const sides = board.dots[dot];
       const on = count(sides, ON);
       const open = count(sides, OPEN);
       if (on > 2 || (on === 1 && open === 0)) return { ok: false, settled };
@@ -113,15 +146,22 @@ function settle(board: Board, marks: Uint8Array): { ok: boolean; settled: number
       else if (on === 1 && open === 1) give(sides, ON);
     }
     if (settled !== before) continue;
+    // nothing more to take: with no side left open and no fence closed, there is none
+    if (!drawn) return { ok: marks.includes(OPEN), settled };
+    drawn = false;
 
     // the fence as it lies: its pieces, and whether one of them has closed
     for (let dot = 0; dot < group.length; dot++) group[dot] = dot;
+    pieces.fill(0);
     let fence = 0;
     let closed = false;
     for (let side = 0; side < board.sides; side++) {
       if (marks[side] !== ON) continue;
       fence += 1;
-      const [a, b] = [find(board.ends[side][0]), find(board.ends[side][1])];
+      pieces[board.ends[side][0]] += 1;
+      pieces[board.ends[side][1]] += 1;
+      const a = find(board.ends[side][0]);
+      const b = find(board.ends[side][1]);
       if (a === b) closed = true;
       else group[a] = b;
     }
@@ -135,7 +175,7 @@ function settle(board: Board, marks: Uint8Array): { ok: boolean; settled: number
     };
     if (closed) {
       // a closed fence is all of it: no dot has one piece, nothing lies elsewhere, every number is met, and no side is left to draw
-      if (board.dots.some((sides) => count(sides, ON) === 1) || pieceOf(board.ends[marks.indexOf(ON)][0]) !== fence || !met(-1)) return { ok: false, settled };
+      if (pieces.includes(1) || pieceOf(board.ends[marks.indexOf(ON)][0]) !== fence || !met(-1)) return { ok: false, settled };
       for (let side = 0; side < board.sides; side++) {
         if (marks[side] !== OPEN) continue;
         marks[side] = OFF;
@@ -146,17 +186,14 @@ function settle(board: Board, marks: Uint8Array): { ok: boolean; settled: number
     for (let side = 0; side < board.sides; side++) {
       if (marks[side] !== OPEN) continue;
       const [a, b] = board.ends[side];
-      if (count(board.dots[a], ON) !== 1 || count(board.dots[b], ON) !== 1 || find(a) !== find(b)) continue;
+      if (pieces[a] !== 1 || pieces[b] !== 1 || find(a) !== find(b)) continue;
       // this side would close the fence: only where that is all of it and every number is then met
       if (pieceOf(a) === fence && met(side)) continue;
       marks[side] = OFF;
       settled += 1;
+      touch(side);
     }
-    if (settled === before) {
-      // nothing more to take: with no side left open and no fence closed, there is none
-      if (!marks.includes(OPEN)) return { ok: false, settled };
-      return { ok: true, settled };
-    }
+    if (settled === before) return { ok: marks.includes(OPEN), settled };
   }
 }
 
@@ -174,7 +211,8 @@ export function gradeOf(puzzle: Puzzle): Grade {
       for (const tried of [ON, OFF]) {
         const trial = marks.slice();
         trial[side] = tried;
-        const came = settle(board, trial);
+        // (only a look nearer than the nearest found so far is of use)
+        const came = settle(board, trial, best === null ? Infinity : best.reach, side);
         if (!came.ok && (best === null || came.settled < best.reach)) best = { side, to: tried === ON ? OFF : ON, reach: came.settled };
       }
     }
@@ -182,7 +220,7 @@ export function gradeOf(puzzle: Puzzle): Grade {
     marks[best.side] = best.to;
     grade.looks += 1;
     grade.deepest = Math.max(grade.deepest, best.reach);
-    if (!settle(board, marks).ok) return grade;
+    if (!settle(board, marks, Infinity, best.side).ok) return grade;
   }
   grade.solved = true;
   grade.fence = Array.from(marks, (mark) => mark === ON);
