@@ -24,6 +24,7 @@ import {
   createGame,
   deadline as rulesDeadline,
   freeSides,
+  isSafe,
   kindsToPlace,
   moveOn,
   movesOf,
@@ -44,6 +45,13 @@ import {
 export interface WallHostConfig {
   /** Seconds a game stands still, with none of its players connected, before it is ended. */
   standSeconds: number;
+  /**
+   * What each way of playing a room's host may choose is (the `variants` of
+   * the game in `games.json`), by its id: whether the game of two follows
+   * the game of three, as in the show, or the match of three ends with its
+   * first game. The first is the show's.
+   */
+  ways: Record<string, { second: boolean }>;
 }
 
 /**
@@ -236,8 +244,13 @@ export const wallHost: GameHost<WallSession, WallHostRefusal> = {
         seats.push({ id, token: null, nick: `봇 ${seats.filter((seat) => seat.token === null).length + 1}` });
       }
     }
+    // a room asks for a way of playing by name: the show's two games, or the game of three alone
+    const way = request.variant !== undefined && Object.hasOwn(hosting.ways, request.variant) ? hosting.ways[request.variant] : undefined;
     // the length of a turn is the room's own setting; the rest of the rules are the game's
-    const created = createGame({ players: seats.map((seat) => seat.id), seed: request.seed, now: request.now, turnSeconds: request.turnSeconds }, config);
+    const created = createGame(
+      { players: seats.map((seat) => seat.id), seed: request.seed, now: request.now, turnSeconds: request.turnSeconds, second: way?.second !== false },
+      config,
+    );
     if (!created.ok) return refuse(created.reason);
     seats.sort((a, b) => a.id - b.id);
     const session: WallSession = {
@@ -316,6 +329,9 @@ export const wallHost: GameHost<WallSession, WallHostRefusal> = {
   },
 
   holdsPlace: (session, token) => session.players.some((seat) => seat.token === token),
+
+  /** Whoever was first of three is done with the match: the game of two is the other two's. */
+  done: (session, token) => session.players.some((seat) => seat.token === token && isSafe(session.state, seat.id)),
 
   deadline(session) {
     if (session.state.phase === "ended") return null;

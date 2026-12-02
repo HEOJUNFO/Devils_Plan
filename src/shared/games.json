@@ -301,7 +301,22 @@
     "maxPlayers": 3,
     "teamSize": 0,
     "turns": true,
-    "variants": []
+    "variants": [
+      {
+        "id": "rounds-two",
+        "title": {
+          "ko": "3인전 뒤 1:1",
+          "en": "Both rounds"
+        }
+      },
+      {
+        "id": "rounds-one",
+        "title": {
+          "ko": "3인전만",
+          "en": "Round 1 only"
+        }
+      }
+    ]
   },
   "gradation": {
     "title": {

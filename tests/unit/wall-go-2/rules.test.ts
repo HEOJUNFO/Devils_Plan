@@ -10,6 +10,7 @@ import {
   deadline,
   freeSides,
   isParted,
+  isSafe,
   isValidConfig,
   kindsToPlace,
   moveOn,
@@ -561,6 +562,50 @@ describe("the end of a game", () => {
       { player: 1, place: 1 },
       { player: 2, place: 3 },
     ]);
+  });
+
+  it("ends a match of three after its one game where the game of three alone was asked for, with that game's places", () => {
+    let state: WallState = { ...nearly(), single: true };
+    state = act(state, 0, { type: "move", from: { x: 5, y: 1 }, path: ["down", "right"], breaker: false });
+    state = act(state, 0, { type: "wall", side: "down" });
+    state = act(state, 1, { type: "move", from: { x: 0, y: 6 }, path: ["right", "right"], breaker: false });
+    state = act(state, 1, { type: "wall", side: "right" }, T0 + 9_000);
+    expect([state.phase, state.ended, state.until, state.stage]).toEqual(["ended", "played", null, 1]);
+    expect(state.history.at(-1)).toEqual({ type: "ended", reason: "played" });
+    expect(placesOf(state)).toEqual([
+      { player: 0, place: 1 },
+      { player: 2, place: 2 },
+      { player: 1, place: 3 },
+    ]);
+    expect(viewFor(state, 0, config).stages).toBe(1);
+    expect(applyTimeout(state, T0 + 60_000, config)).toBe(state);
+  });
+
+  it("is asked for at the start, and means nothing to a match of two, which is one game already", () => {
+    const begin = (players: number[], second?: boolean): WallState => {
+      const created = createGame({ players, seed: 1, now: T0, turnSeconds: 90, ...(second === undefined ? {} : { second }) }, config);
+      if (!created.ok) throw new Error(created.reason);
+      return created.state;
+    };
+    expect([begin([0, 1, 2]).single, begin([0, 1, 2], true).single, begin([0, 1, 2], false).single, begin([0, 1], false).single]).toEqual([undefined, undefined, true, undefined]);
+    expect([begin([0, 1, 2]), begin([0, 1, 2], false), begin([0, 1], false)].map((state) => viewFor(state, 0, config).stages)).toEqual([2, 1, 1]);
+    // the game of three is the same game either way
+    expect({ ...begin([0, 1, 2], false), single: undefined }).toEqual({ ...begin([0, 1, 2]), single: undefined });
+  });
+
+  it("has whoever was first of three done with the match while the other two play their game", () => {
+    let state = nearly();
+    const safe = (of: WallState): boolean[] => [0, 1, 2, 5].map((player) => isSafe(of, player));
+    expect(safe(state)).toEqual([false, false, false, false]);
+    state = act(state, 0, { type: "move", from: { x: 5, y: 1 }, path: ["down", "right"], breaker: false });
+    state = act(state, 0, { type: "wall", side: "down" });
+    state = act(state, 1, { type: "move", from: { x: 0, y: 6 }, path: ["right", "right"], breaker: false });
+    state = act(state, 1, { type: "wall", side: "right" }, T0 + 9_000);
+    // the end of the first game is shown: 0 is first, and the game to come is the other two's
+    expect(safe(state)).toEqual([true, false, false, false]);
+    const duel = applyTimeout(state, T0 + 21_000, config);
+    expect(safe(duel)).toEqual([true, false, false, false]);
+    expect(safe(abandon(duel))).toEqual([false, false, false, false]);
   });
 
   it("ends a match of two after its one game, with that game's places", () => {

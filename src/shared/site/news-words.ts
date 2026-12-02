@@ -59,6 +59,19 @@ const CODE = name("secret-code");
 /** The days, newest first. */
 export const NEWS: NewsDay[] = [
   {
+    date: "2026-12-03",
+    lines: [
+      {
+        ko: `${WALL.ko}를 세 사람이 할 때 방장이 「3인전만」을 고를 수 있습니다 (대기실의 「설정」). 고르면 2라운드(1:1) 없이 3인전의 순위대로 끝나서, 방에서 나가지 않고 바로 새 판을 할 수 있습니다. 방송대로 두 라운드를 하는 방에서는, 3인전에서 1위로 확정된 사람은 나머지 두 사람의 2라운드 중에 나가도 1분 입장 제한이 없습니다. 플레이어의 글을 받고 넣었습니다.`,
+        en: `With three players, the host of a room of ${WALL.en} can choose "Round 1 only" (Settings, in the waiting room): the match ends with round 1's places and no one-on-one round 2, so a new match starts without anyone leaving the room. In a room that plays both rounds, whoever was first in round 1 can leave during the other two's round 2 without the one-minute time out. Added after a player wrote in.`,
+      },
+      {
+        ko: "게임을 하던 사람이 모두 끊겼을 때 돌아오길 기다리는 시간이 3분에서 1분 30초로 줄었습니다. 그 안에 아무도 돌아오지 않으면 그 판은 끝납니다.",
+        en: "When every player of a game has dropped, the room now waits 1 minute 30 seconds for one of them to come back, not 3 minutes. If nobody is back by then, that game is over.",
+      },
+    ],
+  },
+  {
     date: "2026-12-02",
     lines: [
       {

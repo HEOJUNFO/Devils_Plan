@@ -951,6 +951,8 @@ export function createWallScreen(canvas: HTMLCanvasElement, handlers: WallHandle
       three: latest.rules.countersOfThree,
       two: latest.rules.countersOfTwo,
       turnSeconds: latest.view.turnSeconds,
+      // a match of three that is one game is the host's choice of round 1 alone
+      single: latest.view.stages === 1 && latest.view.players.length === 3,
     });
     pen.clear(C.night);
     pen.px(8, 8, W - 16, H - 16, C.steelDD);

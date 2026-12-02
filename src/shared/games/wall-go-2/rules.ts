@@ -18,7 +18,9 @@
  * second game between the two who did not come first, with two counters of
  * each kind, the round ones on squares set beforehand, and no wall breaker.
  * What the show does not say, and what a room needs beyond it, is filled in
- * and marked (gap).
+ * and marked (gap). Not the show's: a room may ask for the game of three
+ * alone, a match that ends with it (`single`; a player asked for it,
+ * 2026-12-02).
  */
 import { randomInt, randomSource, seedFrom } from "../../game/rng";
 
@@ -175,6 +177,12 @@ export interface WallState extends Board {
   events: number;
   /** Why the match is over; `null` while it is played. */
   ended: WallEnd | null;
+  /**
+   * The match is the game of three alone: no game of two follows it, and
+   * its places are that game's. Absent for the show's match, and for a
+   * match of two, which is one game whatever was asked.
+   */
+  single?: true;
 }
 
 /** What a player can ask. */
@@ -234,7 +242,7 @@ export interface Move {
 export interface WallView extends Board {
   phase: WallPhase;
   stage: number;
-  /** How many games the match is: two for three players, one for two. */
+  /** How many games the match is: two for three players, one for two, and one for three who play the game of three alone. */
   stages: number;
   mode: Mode;
   /** The number of the player this is for; `null` for someone watching. */
@@ -497,10 +505,12 @@ function openStage(state: WallState, stage: number, mode: Mode, order: number[],
  * Starts a match for `players`: three play the show's two games, two play
  * the game of two alone (gap: the show's match is of three). (gap) Who is
  * first in the first game is drawn from `seed`; the show draws balls.
- * `turnSeconds` is the room's limit on a turn, 0 for none.
+ * `turnSeconds` is the room's limit on a turn, 0 for none. `second: false`
+ * asks for a match of three that ends with its game of three (not the
+ * show's); left out, three play the show's two games.
  */
 export function createGame(
-  start: { players: readonly number[]; seed: number; now: number; turnSeconds: number },
+  start: { players: readonly number[]; seed: number; now: number; turnSeconds: number; second?: boolean },
   config: WallConfig,
 ): { ok: true; state: WallState } | { ok: false; reason: WallStartRefusal } {
   if (!isValidConfig(config)) return { ok: false, reason: "bad-config" };
@@ -537,6 +547,7 @@ export function createGame(
     history: [],
     events: 0,
     ended: null,
+    ...(players.length === 3 && start.second === false ? { single: true as const } : {}),
   };
   openStage(state, 1, state.mode, order, start.now, config);
   return { ok: true, state };
@@ -581,7 +592,8 @@ function canAct(state: WallState, player: number, config: WallConfig): boolean {
  * of two, the one who held more of the two first (gap: of two level in
  * everything, whoever played earlier). (gap) Where two or all three are
  * level in first place there is nobody to send on, and the match ends as
- * it stands. After any other game the match is over. `state` is changed.
+ * it stands; so it does where the game of three alone was asked for
+ * (`single`). After any other game the match is over. `state` is changed.
  */
 function closeStage(state: WallState, now: number, config: WallConfig): void {
   const scores = scoresOf(state, state.order);
@@ -589,7 +601,7 @@ function closeStage(state: WallState, now: number, config: WallConfig): void {
   state.moved = null;
   tell(state, { type: "scored", stage: state.stage });
   const first = scores.filter((score) => score.place === 1);
-  if (state.mode === "three" && first.length === 1) {
+  if (state.mode === "three" && first.length === 1 && state.single !== true) {
     state.phase = "between";
     state.until = now + config.betweenSeconds * 1000;
     return;
@@ -836,6 +848,18 @@ export function placesOf(state: WallState): { player: number; place: number }[] 
   return state.players.map((player) => ({ player, place: places.get(player) ?? state.players.length })).sort((a, b) => a.place - b.place || a.player - b.player);
 }
 
+/**
+ * Whether `player` has nothing left to do in a match that is still played:
+ * they were first of three, and the game of two, being shown as coming or
+ * being played, is the other two's. Nobody is before that, nor once the
+ * match is over.
+ */
+export function isSafe(state: WallState, player: number): boolean {
+  if (state.phase === "ended" || !state.players.includes(player)) return false;
+  if (state.phase === "between") return state.results.at(-1)?.scores.some((score) => score.player === player && score.place === 1) === true;
+  return !state.order.includes(player);
+}
+
 /** The match as `player` sees it (`null`: someone watching). Everyone sees the same board; only `you` differs. */
 export function viewFor(state: WallState, player: number | null, config: WallConfig): WallView {
   const playing = state.phase !== "ended" && state.phase !== "between";
@@ -845,7 +869,7 @@ export function viewFor(state: WallState, player: number | null, config: WallCon
     walls: [...state.walls],
     phase: state.phase,
     stage: state.stage,
-    stages: state.players.length === 3 ? 2 : 1,
+    stages: state.players.length === 3 && state.single !== true ? 2 : 1,
     mode: state.mode,
     you: player !== null && state.players.includes(player) ? player : null,
     players: [...state.players],

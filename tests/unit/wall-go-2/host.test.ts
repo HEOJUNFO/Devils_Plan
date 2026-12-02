@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GAMES } from "../../../src/shared/games";
 import type { Candidate, Presence, StartRequest } from "../../../src/shared/hosting";
 import botJson from "../../../src/shared/games/wall-go-2/bot-config.json";
 import hostJson from "../../../src/shared/games/wall-go-2/host-config.json";
@@ -47,6 +48,20 @@ describe("starting 벽바둑Ⅱ in a room", () => {
       [2, null, "봇 2"],
     ]);
     expect(started(3, { bots: true }).session.players.every((seat) => seat.token !== null)).toBe(true);
+  });
+
+  it("plays the show's two games unless the host chose the game of three alone", () => {
+    const [BOTH, ONE] = GAMES["wall-go-2"].variants.map((each) => each.id);
+    expect(GAMES["wall-go-2"].variants.map((each) => each.id)).toEqual(Object.keys(hostJson.ways));
+    expect([hostJson.ways[BOTH as keyof typeof hostJson.ways].second, hostJson.ways[ONE as keyof typeof hostJson.ways].second]).toEqual([true, false]);
+    const stages = (count: number, variant?: string): number => {
+      const { session, presence } = started(count, variant === undefined ? {} : { variant });
+      return seen(session, "t0", presence, T0).view.stages;
+    };
+    // a room that asks for nothing, or for a way the game has not, plays the show's match
+    expect([stages(3), stages(3, BOTH), stages(3, ONE), stages(3, "no-such-way"), stages(2, ONE)]).toEqual([2, 2, 1, 2, 1]);
+    expect(started(3, { variant: ONE }).session.state.single).toBe(true);
+    expect(started(3, { bots: true, variant: ONE }).session.state.single).toBe(true);
   });
 
   it("gives a turn the room's own time, and none where the room sets no limit", () => {
@@ -175,6 +190,23 @@ describe("what is sent and kept", () => {
     expect(mine.rules).toEqual({ squareReach: 2, countersOfThree: 1, countersOfTwo: 2 });
     expect(mine.players).toEqual([0, 1, 2].map((id) => ({ id, nick: `P${id}`, bot: false, connected: true, left: false })));
     expect(JSON.stringify(mine)).not.toContain("t1");
+  });
+
+  it("counts whoever was first of three as done with a match the other two still play", () => {
+    const { session } = started(3);
+    const scores = [
+      { player: 1, total: 21, largest: 21, place: 1 },
+      { player: 0, total: 16, largest: 16, place: 2 },
+      { player: 2, total: 12, largest: 12, place: 3 },
+    ];
+    const between: WallSession = { ...session, state: { ...session.state, phase: "between", results: [{ stage: 1, mode: "three", scores }] } };
+    const duel: WallSession = { ...between, state: { ...between.state, phase: "place", stage: 2, mode: "duel", order: [0, 2], turn: 0 } };
+    const over: WallSession = { ...duel, state: { ...duel.state, phase: "ended", ended: "played" } };
+    const done = (of: WallSession): (boolean | undefined)[] => ["t0", "t1", "t2", "t5"].map((token) => wallHost.done?.(of, token));
+    expect(done(session)).toEqual([false, false, false, false]);
+    expect(done(between)).toEqual([false, true, false, false]);
+    expect(done(duel)).toEqual([false, true, false, false]);
+    expect(done(over)).toEqual([false, false, false, false]);
   });
 
   it("tells a session it can carry on with from one it cannot", () => {

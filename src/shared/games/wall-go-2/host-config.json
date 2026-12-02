@@ -1,3 +1,7 @@
 {
-  "standSeconds": 180
+  "standSeconds": 180,
+  "ways": {
+    "rounds-two": { "second": true },
+    "rounds-one": { "second": false }
+  }
 }

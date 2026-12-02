@@ -90,8 +90,8 @@ describe("the games a room can be made for", () => {
     expect(GAMES["russian-roulette"].variants.map((each) => each.id)).toEqual(["kept", REVEAL_VARIANT]);
   });
 
-  it("offers a choice of ways in the two games whose hidden part the show gives away, of length in the two games the show gives none, of what is told at the end of the first, of the time to talk in 경매 빙고, of the first towers of 수식의 탑, and of how hard the puzzle of 울타리 치기 is", () => {
-    expect(GAME_IDS.filter((id) => GAMES[id].variants.length > 0)).toEqual(["russian-roulette", "lay-the-grass", "count-cubes", "memory-poker", "mystery-stock-market", "auction-bingo", "tower-of-equations", "point-gomoku", "color-link", "card-janggi", "loop-fence"]);
+  it("offers a choice of ways in the two games whose hidden part the show gives away, of length in the two games the show gives none, of what is told at the end of the first, of the time to talk in 경매 빙고, of whether the game of two follows in 벽바둑Ⅱ, of the first towers of 수식의 탑, and of how hard the puzzle of 울타리 치기 is", () => {
+    expect(GAME_IDS.filter((id) => GAMES[id].variants.length > 0)).toEqual(["russian-roulette", "lay-the-grass", "count-cubes", "memory-poker", "mystery-stock-market", "auction-bingo", "wall-go-2", "tower-of-equations", "point-gomoku", "color-link", "card-janggi", "loop-fence"]);
   });
 
   it("lets a room of 울타리 치기 choose how hard its puzzle is, the easiest first, and has a level in the game's numbers for each", () => {

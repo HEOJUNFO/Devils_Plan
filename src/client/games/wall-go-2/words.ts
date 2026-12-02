@@ -25,6 +25,8 @@ export interface HelpNumbers {
   two: number;
   /** Seconds the room gives a turn; 0 for no limit. */
   turnSeconds: number;
+  /** Whether three play round 1 alone, the host's choice: no round 2 follows. */
+  single: boolean;
 }
 
 
@@ -48,7 +50,7 @@ const ko = {
         "점수: 내 말이 든 영역의 칸 수를 더합니다. 같으면 그 가운데 더 넓은 영역을 견줍니다. 말이 없는 영역은 누구의 것도 아닙니다.",
         "시간이 지나면 말은 움직이지 않고, 방이 무작위로 벽을 세웁니다. 차례 시간은 방장이 대기실에서 정합니다 (방송은 90초).",
       ],
-      "세 사람이면 방송대로 2라운드로 합니다. 1라운드는 3인전입니다. 각자 사각 말 1개와 원형 말 1개를 놓고, 게임 중 단 한 번 벽 부수기를 쓸 수 있습니다: 가는 길에 있는 벽 하나를 부수고 지나갑니다. 가장 넓은 사람이 1위로 확정되고, 나머지 두 사람이 2라운드를 합니다. 2라운드는 1:1입니다. 각자 사각 말 2개와 원형 말 2개이고, 원형 말은 정해진 자리에서 시작합니다. 벽 부수기는 없고, 1라운드에서 더 넓게 차지한 사람이 먼저 둡니다. 두 사람이면 2라운드의 규칙으로 한 판을 합니다.",
+      "세 사람이면 방송대로 2라운드로 합니다. 1라운드는 3인전입니다. 각자 사각 말 1개와 원형 말 1개를 놓고, 게임 중 단 한 번 벽 부수기를 쓸 수 있습니다: 가는 길에 있는 벽 하나를 부수고 지나갑니다. 가장 넓은 사람이 1위로 확정되고, 나머지 두 사람이 2라운드를 합니다. 2라운드는 1:1입니다. 각자 사각 말 2개와 원형 말 2개이고, 원형 말은 정해진 자리에서 시작합니다. 벽 부수기는 없고, 1라운드에서 더 넓게 차지한 사람이 먼저 둡니다. 두 사람이면 2라운드의 규칙으로 한 판을 합니다. 방장이 대기실에서 「3인전만」을 고르면 세 사람이 1라운드만 하고, 그 판에서 넓은 순서대로 순위가 정해져 끝납니다 (방송에는 없는 방식).",
     ],
   } as RulesSheet,
   notSent: "연결이 끊겨 보내지 못했습니다. 다시 해 주세요",
@@ -90,7 +92,7 @@ const ko = {
   kind: { square: "사각 말", round: "원형 말" } as Record<Kind, string>,
   side: { up: "위", right: "오른쪽", down: "아래", left: "왼쪽" } as Record<Dir, string>,
   /** The column's heading, with the clock beside it: which round of how many, and how many play it. */
-  heading: (stage: number, stages: number, three: boolean) => (stages === 1 ? "1:1" : `${stage}라운드 · ${three ? "3인전" : "1:1"}`),
+  heading: (stage: number, stages: number, three: boolean) => (stages === 1 ? (three ? "3인전" : "1:1") : `${stage}라운드 · ${three ? "3인전" : "1:1"}`),
   /** Beside the board, 88 pixels: how each kind goes, and what a player holds. */
   legend: { square: "곧게 1~2칸", round: "1칸+꺾어 1칸", territory: "영역", breaker: "벽 부수기" },
   squares: (count: number) => `${count}칸`,
@@ -182,8 +184,12 @@ const ko = {
     { text: "" },
     { text: `1라운드 (3인전): 사각 ${n.three}개, 원형 ${n.three}개. 차례로, 다음 말은 역순으로 놓습니다.` },
     { text: "벽 부수기: 각자 한 번, 가는 길의 벽 하나를 부수고 지나갑니다.", tone: "dim" },
-    { text: "가장 넓은 사람이 1위 확정. 나머지 두 사람이 2라운드를 합니다.", tone: "dim" },
-    { text: `2라운드 (1:1): 사각 ${n.two}개, 원형 ${n.two}개. 원형 말은 정해진 자리. 벽 부수기 없음.` },
+    ...(n.single
+      ? [{ text: "이 방은 1라운드만 합니다: 넓은 순서대로 1·2·3위로 끝납니다." }]
+      : [
+          { text: "가장 넓은 사람이 1위 확정. 나머지 두 사람이 2라운드를 합니다.", tone: "dim" as const },
+          { text: `2라운드 (1:1): 사각 ${n.two}개, 원형 ${n.two}개. 원형 말은 정해진 자리. 벽 부수기 없음.` },
+        ]),
     { text: n.turnSeconds > 0 ? `차례마다 ${koTime(n.turnSeconds)}. 지나면 말은 그대로, 벽이 무작위로 세워집니다.` : "차례 시간 제한 없음 (방장이 대기실에서 정합니다).", tone: "dim" },
     { text: byInput("H 또는 Esc: 닫기 · M: 음소거 · T: 채팅", "아무 곳이나 누르면 닫힙니다"), tone: "title" },
   ],
@@ -206,7 +212,7 @@ const en: typeof ko = {
         "Scoring: add up the squares of the territories your counters are in. If level, compare the larger of those territories. A territory with no counter in it is nobody's.",
         "When the time runs out, no counter is moved and the room places a wall at random. The host sets the turn time in the waiting room (the show's is 90 seconds).",
       ],
-      "With three players the match is the show's two rounds. Round 1 is played by all three. Each places 1 square counter and 1 round counter, and may use the wall breaker once in the game: break one wall on your way and move through it. Whoever has the largest territory is first, and the other two play round 2. Round 2 is one on one. Each has 2 square counters and 2 round counters, and the round counters start on set squares. There is no wall breaker, and whoever had more territory in round 1 goes first. With two players the match is one game by the rules of round 2.",
+      "With three players the match is the show's two rounds. Round 1 is played by all three. Each places 1 square counter and 1 round counter, and may use the wall breaker once in the game: break one wall on your way and move through it. Whoever has the largest territory is first, and the other two play round 2. Round 2 is one on one. Each has 2 square counters and 2 round counters, and the round counters start on set squares. There is no wall breaker, and whoever had more territory in round 1 goes first. With two players the match is one game by the rules of round 2. If the host chooses \"Round 1 only\" in the waiting room, three players play round 1 alone and the match ends with its places, the largest territory first (not the show's way).",
     ],
   } as RulesSheet,
   notSent: "Not sent: the connection is down. Try again",
@@ -244,7 +250,7 @@ const en: typeof ko = {
   } as Record<WallEnd, string>,
   kind: { square: "Square counter", round: "Round counter" } as Record<Kind, string>,
   side: { up: "above", right: "on the right", down: "below", left: "on the left" } as Record<Dir, string>,
-  heading: (stage, stages, three) => (stages === 1 ? "One on one" : `Round ${stage} · ${three ? "3 players" : "1 on 1"}`),
+  heading: (stage, stages, three) => (stages === 1 ? (three ? "3 players" : "One on one") : `Round ${stage} · ${three ? "3 players" : "1 on 1"}`),
   legend: { square: "1-2 straight", round: "1, turn, 1", territory: "Territory", breaker: "Wall breaker" },
   squares: (count) => `${count} sq`,
   safe: "1st, safe",
@@ -325,8 +331,12 @@ const en: typeof ko = {
     { text: "" },
     { text: `Round 1 (3 players): ${n.three} square, ${n.three} round each, placed in turn.` },
     { text: "Wall breaker: once each, break one wall on your way and pass.", tone: "dim" },
-    { text: "The largest territory is 1st. The other two play round 2.", tone: "dim" },
-    { text: `Round 2 (1 on 1): ${n.two} square, ${n.two} round on set squares. No breaker.` },
+    ...(n.single
+      ? [{ text: "This room plays round 1 only: the match ends with its places." }]
+      : [
+          { text: "The largest territory is 1st. The other two play round 2.", tone: "dim" as const },
+          { text: `Round 2 (1 on 1): ${n.two} square, ${n.two} round on set squares. No breaker.` },
+        ]),
     { text: n.turnSeconds > 0 ? `${enTime(n.turnSeconds)} a turn. After that no move, and a wall at random.` : "No turn limit (the host sets one in the waiting room).", tone: "dim" },
     { text: byInput("H or Esc: close · M: mute · T: chat", "Tap anywhere to close"), tone: "title" },
   ],
