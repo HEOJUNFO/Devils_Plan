@@ -235,6 +235,11 @@ const ko = {
     calendar: "달력에 넣기",
     /** What the meeting is called in that calendar: the game, and the site's name. */
     event: (game: string, site: string) => `${game} 모임 (${site})`,
+    /** What the line is called, said to a screen reader on the arrow that folds it, and read on the button beside the heading that shows it again. */
+    line: "모임",
+    /** Where a mouse rests on that arrow, and on that button. */
+    fold: "모임 접기",
+    unfold: "모임 펼치기",
   },
   /**
    * Under the meeting: a hand raised for a game (`src/shared/want.ts`). One line, what it says on the left and a
@@ -583,6 +588,10 @@ const ko = {
     noNick: "닉네임을 적어야 말할 수 있습니다.",
     /** On a name in the chat: what a press of it does. */
     nameLabel: (nick: string) => `${nick}: 눌러서 말을 숨기거나 다시 봅니다`,
+    /** Where a mouse rests on the arrow at the end of the chat's last line: a press folds the chat down to one line. */
+    fold: "채팅 접기",
+    /** On that one line, which a press opens again: what it is, and how many lines others said while it was folded. */
+    folded: (fresh: number) => (fresh > 0 ? `로비 채팅 · 새 말 ${fresh}` : "로비 채팅"),
   },
   chat: {
     label: "채팅",
@@ -817,6 +826,9 @@ const en: typeof ko = {
     coming: (count, more, mine) => (mine ? `I'm in · ${count}${more ? "+" : ""}` : `${count}${more ? "+" : ""} coming`),
     calendar: "Add to calendar",
     event: (game, site) => `${game} meet-up (${site})`,
+    line: "Meet-up",
+    fold: "Collapse the meet-up",
+    unfold: "Show the meet-up",
   },
   want: {
     others: (game) => `Hands up for ${game}`,
@@ -1060,6 +1072,8 @@ const en: typeof ko = {
     hint: "Seen only by people in the lobby now",
     noNick: "Enter a nickname to talk here.",
     nameLabel: (nick) => `${nick}: press to hide what they say, or to see it again`,
+    fold: "Collapse the chat",
+    folded: (fresh) => (fresh > 0 ? `Lobby chat · ${fresh} new` : "Lobby chat"),
   },
   chat: {
     label: "Chat",

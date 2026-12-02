@@ -233,7 +233,7 @@ ul {
 #rooms header,
 #rooms-note,
 #rooms-games,
-#meet,
+#meet-line,
 #want,
 #room-list {
   position: relative;
@@ -291,7 +291,8 @@ ul {
 
 #rooms-games[hidden],
 #rooms.picking #rooms-note,
-#rooms.picking #meet,
+#rooms.picking #meet-line,
+#rooms.picking #meet-unfold,
 #rooms.picking #want,
 #rooms.picking #room-list,
 #rooms.picking #lobby-chat {
@@ -466,9 +467,65 @@ ul {
   height: 74px;
 }
 
-/* When people are asked to gather: one line over the rooms, the hour and the game in amber on the left and how long until then on the right; lit while the hour is on. */
-#meet {
+/*
+ * Folded by the reader (main.ts marks it `folded`): one line, the button that
+ * opens it again, which says what it is and how many lines came meanwhile.
+ * The rooms have the rest.
+ */
+#lobby-chat.folded,
+:root.touch #lobby-chat.folded {
+  height: auto;
+}
+
+#lobby-chat.folded #lobby-chat-log,
+#lobby-chat.folded #lobby-chat-input,
+#lobby-chat.folded #lobby-chat-send {
+  display: none;
+}
+
+/* The button that folds the chat: at the end of its last line, an arrow wide. */
+#lobby-chat-fold {
   flex: none;
+  width: 16px;
+  padding: 0;
+  color: var(--bone-dim);
+}
+
+/* (as wide as it is tall where a finger presses it) */
+:root.touch #lobby-chat-fold {
+  width: 24px;
+}
+
+#lobby-chat.folded #lobby-chat-fold {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Lines came while it was folded: its words are lit. */
+#lobby-chat.folded #lobby-chat-fold.fresh {
+  color: var(--amber);
+}
+
+/* When people are asked to gather: one line over the rooms, the hour and the game in amber on the left and how long until then on the right; lit while the hour is on. */
+#meet-line {
+  display: flex;
+  flex: none;
+}
+
+#meet-line[hidden],
+#meet-unfold[hidden] {
+  display: none;
+}
+
+#meet {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
   /* one line where a room's row has two; a finger still has the height of a button to press */
   height: 18px;
 }
@@ -478,8 +535,42 @@ ul {
   align-items: center;
 }
 
-#meet[hidden] {
-  display: none;
+/* At the end of that line, an arrow wide: folds the line away. It is the row's own colours, with a line between. */
+#meet-fold {
+  flex: none;
+  width: 16px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  background: var(--night);
+  color: var(--bone-dim);
+}
+
+:root.touch #meet-fold {
+  width: 24px;
+  height: 24px;
+}
+
+/* The line folded away: a button beside the heading shows it again, lit while the hour is on. */
+#meet-unfold {
+  flex: none;
+  height: 15px;
+  /* (a gap after it too: beside the widest name of a game the button that picks one is cut short and ends against it) */
+  margin: -2px 4px 0 8px;
+  padding: 0 4px;
+  color: var(--amber);
+  white-space: nowrap;
+}
+
+#meet-unfold.on {
+  background: #3a2a12;
+}
+
+:root.touch #meet-unfold {
+  height: 24px;
+  margin-top: 0;
 }
 
 #meet .room-host {
@@ -2124,6 +2215,7 @@ button.choice[aria-pressed="true"] {
 :root.touch .panel button,
 :root.touch #chat-send,
 :root.touch #lobby-chat-send,
+:root.touch #lobby-chat-fold,
 :root.touch #rules-open,
 :root.touch #lang,
 :root.touch #rules-close {

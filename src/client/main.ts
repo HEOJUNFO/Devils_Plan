@@ -1033,6 +1033,48 @@ const lobbyChat = createChat(
   },
 );
 
+/** The box of the lobby's chat, and the button at the end of its last line that folds it down to one line and opens it again. */
+const lobbyChatBox = el<HTMLElement>("lobby-chat");
+const lobbyChatFold = el<HTMLButtonElement>("lobby-chat-fold");
+/** Whether the reader folded the chat: kept in the browser, so that it is as they left it the next time. */
+let lobbyChatFolded = kept("fold-chat") === "1";
+/** How many lines others said since the chat was folded: said on its one line, and counted no further than this. */
+let lobbyChatFresh = 0;
+const LOBBY_CHAT_FRESH_MOST = 99;
+
+/** Draws the chat folded or open, and its button as what a press of it does. */
+function renderLobbyChatFold(): void {
+  lobbyChatBox.classList.toggle("folded", lobbyChatFolded);
+  lobbyChatFold.setAttribute("aria-expanded", String(!lobbyChatFolded));
+  lobbyChatFold.classList.toggle("fresh", lobbyChatFolded && lobbyChatFresh > 0);
+  if (lobbyChatFolded) {
+    // the one line says what it is in words: no other name is needed
+    lobbyChatFold.textContent = `${WORDS.lobbyChat.folded(lobbyChatFresh)} ▴`;
+    lobbyChatFold.removeAttribute("aria-label");
+    lobbyChatFold.removeAttribute("title");
+  } else {
+    lobbyChatFold.textContent = "▾";
+    lobbyChatFold.setAttribute("aria-label", WORDS.lobbyChat.label);
+    lobbyChatFold.title = WORDS.lobbyChat.fold;
+  }
+}
+renderLobbyChatFold();
+lobbyChatFold.addEventListener("click", () => {
+  lobbyChatFolded = !lobbyChatFolded;
+  lobbyChatFresh = 0;
+  keep("fold-chat", lobbyChatFolded ? "1" : null);
+  renderLobbyChatFold();
+  // lines that came while it was folded were added to a log with no height: opened, it is at its last line
+  if (!lobbyChatFolded) lobbyChat.toEnd();
+});
+
+/** Counts a line another speaker said while the chat is folded, unless this page covers what they say. */
+function countLobbyLine(mine: boolean, who: number | undefined): void {
+  if (!lobbyChatFolded || mine || (who !== undefined && lobbyHidden.has(who))) return;
+  lobbyChatFresh = Math.min(LOBBY_CHAT_FRESH_MOST, lobbyChatFresh + 1);
+  renderLobbyChatFold();
+}
+
 /** Opens the lobby's chat with what this tab heard there before, and says what it is where nothing has been said. */
 function openLobbyChat(): void {
   if (lobbyChatOpen) return;
@@ -1620,6 +1662,15 @@ function meetSaid(): { time: string; game: string; on: boolean } | null {
 
 /** The row over the rooms that says when people are asked to gather. */
 const meetButton = el<HTMLButtonElement>("meet");
+/** That row and, at its end, the arrow that folds it away. */
+const meetLine = el<HTMLDivElement>("meet-line");
+const meetFold = el<HTMLButtonElement>("meet-fold");
+/** Beside the heading while the row is folded away: shows it again. */
+const meetUnfold = el<HTMLButtonElement>("meet-unfold");
+meetFold.setAttribute("aria-label", WORDS.meet.line);
+meetFold.title = WORDS.meet.fold;
+meetUnfold.textContent = `${WORDS.meet.line} ▾`;
+meetUnfold.title = WORDS.meet.unfold;
 /** On the lobby's last line, for someone who said they will come: puts the meeting in their calendar. */
 const calendarButton = el<HTMLButtonElement>("calendar");
 calendarButton.textContent = WORDS.meet.calendar;
@@ -1647,6 +1698,19 @@ function keep(name: string, value: string | null): void {
     // a browser that keeps nothing: the word is still given, and forgotten with the page
   }
 }
+
+/** Whether the reader folded the meeting's line away: kept in the browser, so that it is as they left it the next time. */
+let meetFolded = kept("fold-meet") === "1";
+
+/** Folds the meeting's line away, or shows it again, and leaves the keyboard on the button that undoes it. */
+function foldMeet(folded: boolean): void {
+  meetFolded = folded;
+  keep("fold-meet", folded ? "1" : null);
+  renderMeet();
+  (folded ? meetUnfold : meetFold).focus({ preventScroll: true });
+}
+meetFold.addEventListener("click", () => foldMeet(true));
+meetUnfold.addEventListener("click", () => foldMeet(false));
 
 /** The meeting the line was last drawn for, and whether as one that is on: what a press on it is taken to mean (`renderMeet`). */
 let meetDrawn: { start: number; on: boolean } | null = null;
@@ -1693,7 +1757,10 @@ function sayGoing(meet: number, on: boolean): void {
 function renderMeet(): void {
   const now = Date.now();
   const meet = meetNear(now, meetConfig);
-  meetButton.hidden = meet === null;
+  // folded away, the line is still drawn (it is there the moment it is shown again); the button that shows it is lit while the hour is on
+  meetLine.hidden = meet === null || meetFolded;
+  meetUnfold.hidden = meet === null || !meetFolded;
+  meetUnfold.classList.toggle("on", meet?.on === true);
   syncCalendar();
   meetDrawn = meet === null ? null : { start: meet.start, on: meet.on };
   window.clearTimeout(meetTurn);
@@ -2135,7 +2202,10 @@ function watchRooms(): void {
     }
     // a line said in the lobby, this page's own among them; or the word that the last one was said too soon
     const line = parseSaidNote(event.data);
-    if (line !== null) return lobbyChat.said(line.nick, line.text, line.mine === true, undefined, line.who);
+    if (line !== null) {
+      countLobbyLine(line.mine === true, line.who);
+      return lobbyChat.said(line.nick, line.text, line.mine === true, undefined, line.who);
+    }
     if (parseSayRefusal(event.data) !== null) return lobbyChat.note({ kind: "too-fast" });
     const message = parseDirectoryMessage(event.data);
     if (message === null) return;

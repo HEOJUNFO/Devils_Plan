@@ -34,12 +34,18 @@
         <header>
           <h2 id="rooms-title"></h2>
           <!-- Whose rooms are listed, every game's or one's: opens the games to pick from, which are laid where the list is. -->
+          <!-- The line of the gathering, folded away by the reader: a press shows it again (`#meet-fold` is what folds it). -->
+          <button id="meet-unfold" type="button" aria-expanded="false" hidden></button>
           <button id="rooms-pick" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="rooms-games"></button>
           <p id="rooms-count"></p>
         </header>
         <div id="rooms-games" role="group" hidden></div>
         <!-- When people are asked to gather, and for which game (`src/shared/meet.ts`): a press lists that game's rooms. -->
-        <button id="meet" type="button" class="room-row" hidden><span class="room-host"></span><span class="room-count"></span></button>
+        <div id="meet-line" hidden>
+          <button id="meet" type="button" class="room-row"><span class="room-host"></span><span class="room-count"></span></button>
+          <!-- Folds the line away for a reader who has no use for it; the header then holds the button that shows it again. -->
+          <button id="meet-fold" type="button" aria-expanded="true">▴</button>
+        </div>
         <!-- A hand raised for a game, and how many are up (`src/shared/want.ts`): one line, and what a press does goes by what it says. -->
         <button id="want" type="button" class="room-row" hidden><span class="room-host"></span><span class="room-count"></span></button>
         <p id="rooms-note" role="status"></p>
@@ -50,6 +56,8 @@
           <form id="lobby-chat-form">
             <input id="lobby-chat-input" type="text" autocomplete="off" enterkeyhint="send" />
             <button id="lobby-chat-send" type="submit"></button>
+            <!-- Folds the chat down to this one button, and opens it again: the rooms have what it leaves. -->
+            <button id="lobby-chat-fold" type="button" aria-expanded="true"></button>
           </form>
         </section>
       </section>

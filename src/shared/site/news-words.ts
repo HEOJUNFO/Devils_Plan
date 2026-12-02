@@ -62,6 +62,10 @@ export const NEWS: NewsDay[] = [
     date: "2026-12-02",
     lines: [
       {
+        ko: "로비의 채팅과 모임 줄을 접었다 펼 수 있습니다. 채팅은 입력 칸 끝의 ▾, 모임 줄은 줄 끝의 ▴를 누르면 접히고, 접힌 자리에 남는 버튼을 누르면 다시 펴집니다. 접어 둔 것은 이 브라우저가 기억하고, 접힌 채팅은 그사이 온 말이 몇 줄인지 알려 줍니다.",
+        en: "The lobby's chat and its meet-up line can be collapsed and opened again. Press ▾ at the end of the chat's box, or ▴ at the end of the meet-up line; the button left in its place opens it again. This browser remembers what you collapsed, and a collapsed chat says how many lines came meanwhile.",
+      },
+      {
         ko: `${OMOK.ko}, ${LINK.ko}, ${JANGGI.ko}의 시간을 방장이 대기실에서 고릅니다. 처음 값은 그대로이고(${OMOK.ko} 선택·베팅 31초, ${LINK.ko} 차례 1분 3초, ${JANGGI.ko} 한 수 31초), 더 긴 것과 방송과 같은 것이 생겼습니다: ${OMOK.ko} 1분·1분 30초, ${LINK.ko} 차례 2분·3분, ${JANGGI.ko} 한 수 1분·1분 30초. 시간을 늘려 달라는 플레이어의 글을 받고 넣었습니다.`,
         en: `The host of a room of ${OMOK.en}, ${LINK.en} or ${JANGGI.en} now chooses its time in the waiting room. The first choice is what it was (31 seconds to select and to bet in ${OMOK.en}, a turn of 1 minute 3 seconds in ${LINK.en}, 31 seconds a move in ${JANGGI.en}); a longer one and the show's own are new: 1 minute or 1 minute 30 seconds in ${OMOK.en}, a turn of 2 or 3 minutes in ${LINK.en}, 1 minute or 1 minute 30 seconds a move in ${JANGGI.en}. Added after a player wrote in asking for more time.`,
       },
