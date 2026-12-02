@@ -41,7 +41,16 @@ import {
 export interface JanggiHostConfig {
   /** Seconds a game stands still, with none of its players connected, before it is ended. */
   standSeconds: number;
+  /**
+   * The time each way of playing a room's host may choose gives the steps of
+   * a round (the `variants` of the game in `games.json`). The first way has
+   * none here and is played by the rules' own time; the last has the show's.
+   */
+  clocks: Record<string, JanggiClock>;
 }
+
+/** The time a room gives the steps of a round, in seconds. */
+export type JanggiClock = Pick<JanggiConfig, "arrangeSeconds" | "rearrangeSeconds" | "moveSeconds" | "proxySeconds">;
 
 /**
  * Values for the bot that fills a place while developing. It is a test aid
@@ -56,6 +65,9 @@ export interface JanggiBotConfig {
 
 const config: JanggiConfig = configJson;
 const hosting: JanggiHostConfig = hostJson;
+
+/** The rules as each way of playing with a time of its own has them: the game's, with that way's time. */
+const WAYS: ReadonlyMap<string, JanggiConfig> = new Map(Object.entries(hosting.clocks).map(([way, clock]) => [way, { ...config, ...clock }]));
 const bots: JanggiBotConfig = botJson;
 
 /** With bots asked for, places are filled until there are this many players: the show's two. */
@@ -84,6 +96,8 @@ export interface JanggiSession {
   frozenAt: number | null;
   /** The state of the host's own random sequence, for the bots. */
   rng: number;
+  /** The way of playing the room asked for, where that way has a time of its own (`host-config.json`); absent for the rules' own. */
+  variant?: string;
 }
 
 /** Why a game was not started or something asked of it was refused. */
@@ -129,6 +143,9 @@ export interface JanggiSnapshot {
   /** Whether the game stands still because none of its players is connected. */
   frozen: boolean;
 }
+
+/** The rules `session` is played by: the game's, with the time of the way of playing its room asked for. */
+const rulesOf = (session: JanggiSession): JanggiConfig => (session.variant === undefined ? config : (WAYS.get(session.variant) ?? config));
 
 const refuse = (reason: JanggiHostRefusal): HostResult<JanggiSession, JanggiHostRefusal> => ({ ok: false, reason });
 
@@ -189,15 +206,16 @@ function botDue(session: JanggiSession): { player: number; at: number } | null {
 function botActs(session: JanggiSession, player: number, now: number): JanggiSession {
   const source = randomSource(session.rng);
   const state = session.state;
+  const rules = rulesOf(session);
   let action: JanggiAction | null = null;
   if (state.phase === "arrange" || state.phase === "rearrange") {
-    const cards = cardsOf(config);
+    const cards = cardsOf(rules);
     const order: string[] = [];
-    const due = dueOf(state, player, config);
+    const due = dueOf(state, player, rules);
     while (order.length < due && cards.length > 0) order.push(...cards.splice(randomInt(source.next, cards.length), 1));
     action = { type: "arrange", order };
   } else if ((state.phase === "move" || state.phase === "proxy") && state.turn !== null) {
-    const moves = movesFor(state, state.turn, config);
+    const moves = movesFor(state, state.turn, rules);
     const side = state.sides.indexOf(state.turn);
     // its own move: onto the opponent's great piece, or its great piece onto the square the opponent's began on
     const winning = state.turn !== player ? [] : moves.filter((move) => state.board.cells[move.to] === PIECES[1 - side].great || (state.board.cells[move.from] === PIECES[side].great && move.to === state.homes[1 - side]));
@@ -206,7 +224,7 @@ function botActs(session: JanggiSession, player: number, now: number): JanggiSes
     action = move === undefined ? null : { type: "move", from: move.from, to: move.to };
   }
   // what the game would not take is left to its clock
-  const result = action === null ? null : applyAction(state, player, action, now, config);
+  const result = action === null ? null : applyAction(state, player, action, now, rules);
   return { ...session, state: result?.ok ? result.state : state, rng: source.state };
 }
 
@@ -227,12 +245,15 @@ export const janggiHost: GameHost<JanggiSession, JanggiHostRefusal> = {
         seats.push({ id, token: null, nick: `봇 ${seats.filter((seat) => seat.token === null).length + 1}` });
       }
     }
-    const created = createGame({ players: seats.map((seat) => seat.id), seed: request.seed, now: request.now }, config);
+    // the time of a round's steps is the way of playing the room asks for; a way with none of its own is played by the rules'
+    const way = request.variant !== undefined && WAYS.has(request.variant) ? request.variant : undefined;
+    const created = createGame({ players: seats.map((seat) => seat.id), seed: request.seed, now: request.now }, way === undefined ? config : (WAYS.get(way) ?? config));
     if (!created.ok) return refuse(created.reason);
     seats.sort((a, b) => a.id - b.id);
     const session: JanggiSession = {
       version: VERSION,
       state: created.state,
+      ...(way === undefined ? {} : { variant: way }),
       players: seats,
       startedAt: request.now,
       frozenAt: null,
@@ -251,7 +272,7 @@ export const janggiHost: GameHost<JanggiSession, JanggiHostRefusal> = {
     // Whatever the clock has brought due comes first: something asked after the time is up
     // is too late, however late the room's own alarm is in saying so.
     const due = this.tick(session, presence, now);
-    const result = applyAction(due.state, player.id, action, now, config);
+    const result = applyAction(due.state, player.id, action, now, rulesOf(session));
     if (!result.ok) return refuse(result.reason);
     return { ok: true, session: settle({ ...due, state: result.state }, presence, now) };
   },
@@ -261,7 +282,7 @@ export const janggiHost: GameHost<JanggiSession, JanggiHostRefusal> = {
     // standing still: nothing runs but the wait for someone to come back
     if (session.frozenAt !== null) return settle(session, presence, now);
     // The game's own time comes first: a bot due at the same moment is too late.
-    const timed = applyTimeout(session.state, now, config);
+    const timed = applyTimeout(session.state, now, rulesOf(session));
     if (timed !== session.state) return settle({ ...session, state: timed }, presence, now);
     // one thing a bot at most each time the clock is looked at: what a bot does changes who is due next
     const due = botDue(session);
@@ -276,19 +297,20 @@ export const janggiHost: GameHost<JanggiSession, JanggiHostRefusal> = {
     const state = session.state;
     // while the game stands still its clock shows what it had left when it stopped
     const at = session.frozenAt ?? now;
+    const rules = rulesOf(session);
     return {
       startedAt: session.startedAt,
       rules: {
-        cards: config.cards,
-        secondCards: config.secondCards,
-        rounds: config.rounds,
-        goal: config.goal,
-        arrangeSeconds: config.arrangeSeconds,
-        rearrangeSeconds: config.rearrangeSeconds,
-        moveSeconds: config.moveSeconds,
-        proxySeconds: config.proxySeconds,
+        cards: rules.cards,
+        secondCards: rules.secondCards,
+        rounds: rules.rounds,
+        goal: rules.goal,
+        arrangeSeconds: rules.arrangeSeconds,
+        rearrangeSeconds: rules.rearrangeSeconds,
+        moveSeconds: rules.moveSeconds,
+        proxySeconds: rules.proxySeconds,
       },
-      view: viewFor(state, seat?.id ?? null, config),
+      view: viewFor(state, seat?.id ?? null, rules),
       players: session.players.map((player) => ({
         id: player.id,
         nick: player.nick,

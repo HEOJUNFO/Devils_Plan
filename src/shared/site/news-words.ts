@@ -62,6 +62,10 @@ export const NEWS: NewsDay[] = [
     date: "2026-12-02",
     lines: [
       {
+        ko: `${OMOK.ko}, ${LINK.ko}, ${JANGGI.ko}의 시간을 방장이 대기실에서 고릅니다. 처음 값은 그대로이고(${OMOK.ko} 선택·베팅 31초, ${LINK.ko} 차례 1분 3초, ${JANGGI.ko} 한 수 31초), 더 긴 것과 방송과 같은 것이 생겼습니다: ${OMOK.ko} 1분·1분 30초, ${LINK.ko} 차례 2분·3분, ${JANGGI.ko} 한 수 1분·1분 30초. 시간을 늘려 달라는 플레이어의 글을 받고 넣었습니다.`,
+        en: `The host of a room of ${OMOK.en}, ${LINK.en} or ${JANGGI.en} now chooses its time in the waiting room. The first choice is what it was (31 seconds to select and to bet in ${OMOK.en}, a turn of 1 minute 3 seconds in ${LINK.en}, 31 seconds a move in ${JANGGI.en}); a longer one and the show's own are new: 1 minute or 1 minute 30 seconds in ${OMOK.en}, a turn of 2 or 3 minutes in ${LINK.en}, 1 minute or 1 minute 30 seconds a move in ${JANGGI.en}. Added after a player wrote in asking for more time.`,
+      },
+      {
         ko: "모든 게임의 제한 시간이 70%로 줄었습니다. 차례 시간은 방장이 무제한·21초·42초 가운데 고르고, 게임마다 정해진 시간(답하기, 고르기, 한 라운드)도 그만큼 짧아졌습니다. 외우는 시간, 결과를 보여 주는 시간, 틀렸을 때 쉬는 시간은 그대로입니다.",
         en: "Every game's time limits are 70% of what they were. The host picks a turn of no limit, 21 or 42 seconds, and each game's own clocks (to answer, to choose, a round) are shorter by as much. The time to memorise, the time results stay up and the time out after a wrong answer are as before.",
       },

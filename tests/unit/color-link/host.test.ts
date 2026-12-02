@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Candidate, Presence, StartRequest } from "../../../src/shared/hosting";
+import { GAMES } from "../../../src/shared/games";
 import botJson from "../../../src/shared/games/color-link/bot-config.json";
 import configJson from "../../../src/shared/games/color-link/config.json";
 import hostJson from "../../../src/shared/games/color-link/host-config.json";
@@ -214,5 +215,38 @@ describe("a room of 컬러 링크 whose players come and go", () => {
     expect(linkHost.usable({ ...session, version: 0 })).toBe(false);
     expect(linkHost.usable(null)).toBe(false);
     expect(linkHost.same(session, { ...session })).toBe(true);
+  });
+});
+
+describe("the time a room of 컬러 링크 gives", () => {
+  it("is the host's to choose among the game's ways of playing, the first of them the rules' own and the last the show's", () => {
+    expect(GAMES["color-link"].variants.map((each) => each.id)).toEqual(["quick", ...Object.keys(hostJson.clocks)]);
+    expect(hostJson.clocks.long).toEqual({ placeSeconds: 120, chooseSeconds: 120, proveSeconds: 200 });
+    expect(hostJson.clocks.show).toEqual({ placeSeconds: 180, chooseSeconds: 180, proveSeconds: 300 });
+  });
+
+  it("is the rules' own where the room asks for the first way, for none, or for one there is not", () => {
+    for (const over of [{}, { variant: "quick" }, { variant: "toString" }]) {
+      const { session, presence } = started(2, over);
+      expect(linkHost.deadline(session)).toBe(T0 + PLACE_MS);
+      expect(seen(session, "t0", presence, T0).rules).toMatchObject({ placeSeconds: config.placeSeconds, chooseSeconds: config.chooseSeconds, proveSeconds: config.proveSeconds });
+    }
+  });
+
+  it("is the chosen way's for a turn's pieces and for a proof, in a game stored and carried on too", () => {
+    const clock = hostJson.clocks.long;
+    const { session, presence } = started(2, { variant: "long" });
+    expect(linkHost.deadline(session)).toBe(T0 + clock.placeSeconds * 1000);
+    expect(seen(session, "t0", presence, T0).rules).toMatchObject(clock);
+    // the rules' own time passes, and the round is nobody's yet
+    expect(linkHost.tick(session, presence, T0 + PLACE_MS)).toBe(session);
+    const stored = JSON.parse(JSON.stringify(session)) as LinkSession;
+    expect(linkHost.usable(stored)).toBe(true);
+    expect(linkHost.tick(stored, presence, T0 + PLACE_MS).state.log).toEqual([]);
+    expect(linkHost.tick(stored, presence, T0 + clock.placeSeconds * 1000).state.log[0]).toMatchObject({ how: "late" });
+    const [first, second] = [`t${session.state.turn}`, `t${session.state.players.find((each) => each !== session.state.turn)}`];
+    const declared = did(did(session, first, turn(session), presence, T0 + PLACE_MS + 1000), second, { type: "declare" }, presence, T0 + PLACE_MS + 2000);
+    expect(declared.state.phase).toBe("prove");
+    expect(linkHost.deadline(declared)).toBe(T0 + PLACE_MS + 2000 + clock.proveSeconds * 1000);
   });
 });

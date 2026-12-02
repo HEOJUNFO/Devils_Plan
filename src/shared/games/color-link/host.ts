@@ -42,7 +42,16 @@ import { solve } from "./solve";
 export interface LinkHostConfig {
   /** Seconds a game stands still, with none of its players connected, before it is ended. */
   standSeconds: number;
+  /**
+   * The time each way of playing a room's host may choose gives the steps of
+   * a round (the `variants` of the game in `games.json`). The first way has
+   * none here and is played by the rules' own time; the last has the show's.
+   */
+  clocks: Record<string, LinkClock>;
 }
+
+/** The time a room gives the steps of a round, in seconds. */
+export type LinkClock = Pick<LinkConfig, "placeSeconds" | "chooseSeconds" | "proveSeconds">;
 
 /**
  * Values for the bot that fills a place while developing. It is a test aid
@@ -61,6 +70,9 @@ export interface LinkBotConfig {
 
 const config: LinkConfig = configJson;
 const hosting: LinkHostConfig = hostJson;
+
+/** The rules as each way of playing with a time of its own has them: the game's, with that way's time. */
+const WAYS: ReadonlyMap<string, LinkConfig> = new Map(Object.entries(hosting.clocks).map(([way, clock]) => [way, { ...config, ...clock }]));
 const bots: LinkBotConfig = botJson;
 
 /** With bots asked for, places are filled until there are this many players: the show's two. */
@@ -89,6 +101,8 @@ export interface LinkSession {
   frozenAt: number | null;
   /** The state of the host's own random sequence, for the bots. */
   rng: number;
+  /** The way of playing the room asked for, where that way has a time of its own (`host-config.json`); absent for the rules' own. */
+  variant?: string;
 }
 
 /** Why a game was not started or something asked of it was refused. */
@@ -134,6 +148,9 @@ export interface LinkSnapshot {
   /** Whether the game stands still because none of its players is connected. */
   frozen: boolean;
 }
+
+/** The rules `session` is played by: the game's, with the time of the way of playing its room asked for. */
+const rulesOf = (session: LinkSession): LinkConfig => (session.variant === undefined ? config : (WAYS.get(session.variant) ?? config));
 
 const refuse = (reason: LinkHostRefusal): HostResult<LinkSession, LinkHostRefusal> => ({ ok: false, reason });
 
@@ -195,18 +212,19 @@ function botDue(session: LinkSession): { player: number; at: number } | null {
 function botActs(session: LinkSession, player: number, now: number): LinkSession {
   const source = randomSource(session.rng);
   const state = session.state;
+  const rules = rulesOf(session);
   let action: LinkAction | null = null;
   if (state.phase === "choose") {
     action = { type: "choose", first: false };
   } else if (state.phase === "place") {
-    const due = dueOf(state, config);
+    const due = dueOf(state, rules);
     const may = state.last !== null;
     const would = state.pieces >= bots.declareFrom && source.next() < bots.declareChance;
-    if (may && (would || !canPlace(state.board, due, config))) {
+    if (may && (would || !canPlace(state.board, due, rules))) {
       action = { type: "declare" };
     } else {
       const open = [...state.board.cells].flatMap((cell, index) => (cell === EMPTY ? [index] : []));
-      const letters = lettersLeft(state.board.cells, config);
+      const letters = lettersLeft(state.board.cells, rules);
       const pieces = [];
       for (let n = 0; n < due && open.length > 0 && letters.length > 0; n++) {
         // the letters in their order, as the show's players used them: a letter begun is ended before the next is opened
@@ -217,11 +235,11 @@ function botActs(session: LinkSession, player: number, now: number): LinkSession
       action = { type: "place", pieces };
     }
   } else if (state.phase === "prove") {
-    const proof = solve(state.board, config, bots.solveSteps);
+    const proof = solve(state.board, rules, bots.solveSteps);
     action = proof === null ? { type: "forfeit" } : { type: "prove", partners: proof.partners, paths: proof.paths };
   }
   // what the game would not take is left to its clock
-  const result = action === null ? null : applyAction(state, player, action, now, config);
+  const result = action === null ? null : applyAction(state, player, action, now, rules);
   return { ...session, state: result?.ok ? result.state : state, rng: source.state };
 }
 
@@ -242,12 +260,15 @@ export const linkHost: GameHost<LinkSession, LinkHostRefusal> = {
         seats.push({ id, token: null, nick: `봇 ${seats.filter((seat) => seat.token === null).length + 1}` });
       }
     }
-    const created = createGame({ players: seats.map((seat) => seat.id), seed: request.seed, now: request.now }, config);
+    // the time of a round's steps is the way of playing the room asks for; a way with none of its own is played by the rules'
+    const way = request.variant !== undefined && WAYS.has(request.variant) ? request.variant : undefined;
+    const created = createGame({ players: seats.map((seat) => seat.id), seed: request.seed, now: request.now }, way === undefined ? config : (WAYS.get(way) ?? config));
     if (!created.ok) return refuse(created.reason);
     seats.sort((a, b) => a.id - b.id);
     const session: LinkSession = {
       version: VERSION,
       state: created.state,
+      ...(way === undefined ? {} : { variant: way }),
       players: seats,
       startedAt: request.now,
       frozenAt: null,
@@ -266,7 +287,7 @@ export const linkHost: GameHost<LinkSession, LinkHostRefusal> = {
     // Whatever the clock has brought due comes first: something asked after the time is up
     // is too late, however late the room's own alarm is in saying so.
     const due = this.tick(session, presence, now);
-    const result = applyAction(due.state, player.id, action, now, config);
+    const result = applyAction(due.state, player.id, action, now, rulesOf(session));
     if (!result.ok) return refuse(result.reason);
     return { ok: true, session: settle({ ...due, state: result.state }, presence, now) };
   },
@@ -276,7 +297,7 @@ export const linkHost: GameHost<LinkSession, LinkHostRefusal> = {
     // standing still: nothing runs but the wait for someone to come back
     if (session.frozenAt !== null) return settle(session, presence, now);
     // The game's own time comes first: a bot due at the same moment is too late.
-    const timed = applyTimeout(session.state, now, config);
+    const timed = applyTimeout(session.state, now, rulesOf(session));
     if (timed !== session.state) return settle({ ...session, state: timed }, presence, now);
     // one thing a bot at most each time the clock is looked at: what a bot does changes who is due next
     const due = botDue(session);
@@ -291,21 +312,22 @@ export const linkHost: GameHost<LinkSession, LinkHostRefusal> = {
     const state = session.state;
     // while the game stands still its clock shows what it had left when it stopped
     const at = session.frozenAt ?? now;
+    const rules = rulesOf(session);
     return {
       startedAt: session.startedAt,
       rules: {
-        letters: config.letters,
-        fixed: config.fixed,
-        minPath: config.minPath,
-        firstPieces: config.firstPieces,
-        turnPieces: config.turnPieces,
-        rounds: config.rounds,
-        goal: config.goal,
-        placeSeconds: config.placeSeconds,
-        chooseSeconds: config.chooseSeconds,
-        proveSeconds: config.proveSeconds,
+        letters: rules.letters,
+        fixed: rules.fixed,
+        minPath: rules.minPath,
+        firstPieces: rules.firstPieces,
+        turnPieces: rules.turnPieces,
+        rounds: rules.rounds,
+        goal: rules.goal,
+        placeSeconds: rules.placeSeconds,
+        chooseSeconds: rules.chooseSeconds,
+        proveSeconds: rules.proveSeconds,
       },
-      view: viewFor(state, seat?.id ?? null, config),
+      view: viewFor(state, seat?.id ?? null, rules),
       players: session.players.map((player) => ({
         id: player.id,
         nick: player.nick,

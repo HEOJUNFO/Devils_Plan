@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Candidate, Presence, StartRequest } from "../../../src/shared/hosting";
+import { GAMES } from "../../../src/shared/games";
 import botJson from "../../../src/shared/games/point-gomoku/bot-config.json";
 import configJson from "../../../src/shared/games/point-gomoku/config.json";
 import hostJson from "../../../src/shared/games/point-gomoku/host-config.json";
@@ -184,5 +185,37 @@ describe("a room of 포인트 오목 whose players come and go", () => {
     expect(omokHost.usable({ ...session, version: 0 })).toBe(false);
     expect(omokHost.usable(null)).toBe(false);
     expect(omokHost.same(session, { ...session })).toBe(true);
+  });
+});
+
+describe("the time a room of 포인트 오목 gives", () => {
+  it("is the host's to choose among the game's ways of playing, the first of them the rules' own and the last the show's", () => {
+    expect(GAMES["point-gomoku"].variants.map((each) => each.id)).toEqual(["quick", ...Object.keys(hostJson.clocks)]);
+    expect(hostJson.clocks.long).toEqual({ selectSeconds: 60, betSeconds: 60 });
+    expect(hostJson.clocks.show).toEqual({ selectSeconds: 90, betSeconds: 90 });
+  });
+
+  it("is the rules' own where the room asks for the first way, for none, or for one there is not", () => {
+    for (const over of [{}, { variant: "quick" }, { variant: "toString" }]) {
+      const { session, presence } = started(2, over);
+      expect(omokHost.deadline(session)).toBe(T0 + SELECT_MS);
+      expect(seen(session, null, presence, T0).rules).toMatchObject({ selectSeconds: config.selectSeconds, betSeconds: config.betSeconds });
+    }
+  });
+
+  it("is the chosen way's for the spots and for the bets, in a game stored and carried on too", () => {
+    const clock = hostJson.clocks.long;
+    const { session, presence } = started(2, { variant: "long" });
+    expect(omokHost.deadline(session)).toBe(T0 + clock.selectSeconds * 1000);
+    expect(seen(session, null, presence, T0).rules).toMatchObject(clock);
+    // the rules' own time passes, and the room marks no spots for the selector
+    expect(omokHost.tick(session, presence, T0 + SELECT_MS + 5)).toBe(session);
+    const stored = JSON.parse(JSON.stringify(session)) as OmokSession;
+    expect(omokHost.usable(stored)).toBe(true);
+    const [selector] = sides(stored);
+    const marked = did(stored, selector, { type: "select", spots: SPOTS }, presence, T0 + SELECT_MS + 5);
+    expect(marked.state.phase).toBe("bet");
+    expect(omokHost.deadline(marked)).toBe(T0 + SELECT_MS + 5 + clock.betSeconds * 1000);
+    expect(omokHost.tick(marked, presence, T0 + SELECT_MS + 5 + BET_MS + 5)).toBe(marked);
   });
 });

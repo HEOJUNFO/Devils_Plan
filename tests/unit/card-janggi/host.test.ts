@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Candidate, Presence, StartRequest } from "../../../src/shared/hosting";
+import { GAMES } from "../../../src/shared/games";
 import botJson from "../../../src/shared/games/card-janggi/bot-config.json";
 import configJson from "../../../src/shared/games/card-janggi/config.json";
 import hostJson from "../../../src/shared/games/card-janggi/host-config.json";
@@ -198,5 +199,40 @@ describe("a room of 카드 장기 whose players come and go", () => {
     expect(janggiHost.usable({ ...session, version: 0 })).toBe(false);
     expect(janggiHost.usable(null)).toBe(false);
     expect(janggiHost.same(session, { ...session })).toBe(true);
+  });
+});
+
+describe("the time a room of 카드 장기 gives", () => {
+  it("is the host's to choose among the game's ways of playing, the first of them the rules' own and the last the show's", () => {
+    expect(GAMES["card-janggi"].variants.map((each) => each.id)).toEqual(["quick", ...Object.keys(hostJson.clocks)]);
+    expect(hostJson.clocks.long).toEqual({ arrangeSeconds: 120, rearrangeSeconds: 120, moveSeconds: 60, proxySeconds: 20 });
+    expect(hostJson.clocks.show).toEqual({ arrangeSeconds: 180, rearrangeSeconds: 180, moveSeconds: 90, proxySeconds: 30 });
+  });
+
+  it("is the rules' own where the room asks for the first way, for none, or for one there is not", () => {
+    for (const over of [{}, { variant: "quick" }, { variant: "toString" }]) {
+      const { session, presence } = started(2, over);
+      expect(janggiHost.deadline(session)).toBe(T0 + ARRANGE_MS);
+      expect(seen(session, "t0", presence, T0).rules).toMatchObject({ arrangeSeconds: config.arrangeSeconds, rearrangeSeconds: config.rearrangeSeconds, moveSeconds: config.moveSeconds, proxySeconds: config.proxySeconds });
+    }
+  });
+
+  it("is the chosen way's for the cards, for a move and for the move made for a player out of time, in a game stored and carried on too", () => {
+    const clock = hostJson.clocks.long;
+    const { session, presence } = started(2, { variant: "long" });
+    expect(janggiHost.deadline(session)).toBe(T0 + clock.arrangeSeconds * 1000);
+    expect(seen(session, "t0", presence, T0).rules).toMatchObject(clock);
+    // the rules' own time passes, and nothing is laid for anyone
+    expect(janggiHost.tick(session, presence, T0 + ARRANGE_MS)).toBe(session);
+    const [first, second] = sides(session);
+    const laid = did(did(session, first, { type: "arrange", order: ALL }, presence, T0 + 1000), second, { type: "arrange", order: FOUR }, presence, T0 + 2000);
+    expect(laid.state.phase).toBe("move");
+    expect(janggiHost.deadline(laid)).toBe(T0 + 2000 + clock.moveSeconds * 1000);
+    const stored = JSON.parse(JSON.stringify(laid)) as JanggiSession;
+    expect(janggiHost.usable(stored)).toBe(true);
+    expect(janggiHost.tick(stored, presence, T0 + 2000 + MOVE_MS).state.phase).toBe("move");
+    const late = janggiHost.tick(stored, presence, T0 + 2000 + clock.moveSeconds * 1000);
+    expect(late.state.phase).toBe("proxy");
+    expect(janggiHost.deadline(late)).toBe(T0 + 2000 + (clock.moveSeconds + clock.proxySeconds) * 1000);
   });
 });

@@ -91,7 +91,7 @@ describe("the games a room can be made for", () => {
   });
 
   it("offers a choice of ways in the two games whose hidden part the show gives away, of length in the two games the show gives none, of what is told at the end of the first, of the time to talk in 경매 빙고, of the first towers of 수식의 탑, and of how hard the puzzle of 울타리 치기 is", () => {
-    expect(GAME_IDS.filter((id) => GAMES[id].variants.length > 0)).toEqual(["russian-roulette", "lay-the-grass", "count-cubes", "memory-poker", "mystery-stock-market", "auction-bingo", "tower-of-equations", "loop-fence"]);
+    expect(GAME_IDS.filter((id) => GAMES[id].variants.length > 0)).toEqual(["russian-roulette", "lay-the-grass", "count-cubes", "memory-poker", "mystery-stock-market", "auction-bingo", "tower-of-equations", "point-gomoku", "color-link", "card-janggi", "loop-fence"]);
   });
 
   it("lets a room of 울타리 치기 choose how hard its puzzle is, the easiest first, and has a level in the game's numbers for each", () => {
@@ -110,6 +110,13 @@ describe("the games a room can be made for", () => {
   it("lets a room of 경매 빙고 give a round's two steps as long as its host says, starting with the shortest", () => {
     expect(GAMES["auction-bingo"].variants.map((each) => each.id)).toEqual(["quick", "talk", "show"]);
     expect(GAMES["auction-bingo"].variants.map((each) => each.title.ko)).toEqual(["선택·입찰 16초", "선택 42초 · 입찰 63초", "방송의 15분 · 20분"]);
+  });
+
+  it("lets a room of 포인트 오목, of 컬러 링크 and of 카드 장기 give a turn as long as its host says, starting with the time each has by itself and ending with the show's", () => {
+    for (const id of ["point-gomoku", "color-link", "card-janggi"] as const) expect(GAMES[id].variants.map((each) => each.id), id).toEqual(["quick", "long", "show"]);
+    expect(GAMES["point-gomoku"].variants.map((each) => each.title.ko)).toEqual(["선택·베팅 31초", "선택·베팅 1분", "방송의 90초"]);
+    expect(GAMES["color-link"].variants.map((each) => each.title.ko)).toEqual(["차례 1분 3초", "차례 2분", "방송의 3분"]);
+    expect(GAMES["card-janggi"].variants.map((each) => each.title.ko)).toEqual(["한 수 31초", "한 수 1분", "방송의 90초"]);
   });
 
   it("lets a room of 큐브 세기 give its problem as long as its host says, starting with the minute and three quarters it has by itself", () => {

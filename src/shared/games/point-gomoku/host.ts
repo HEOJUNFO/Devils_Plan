@@ -38,7 +38,16 @@ import {
 export interface OmokHostConfig {
   /** Seconds a game stands still, with none of its players connected, before it is ended. */
   standSeconds: number;
+  /**
+   * The time each way of playing a room's host may choose gives the steps of
+   * a round (the `variants` of the game in `games.json`). The first way has
+   * none here and is played by the rules' own time; the last has the show's.
+   */
+  clocks: Record<string, OmokClock>;
 }
+
+/** The time a room gives the steps of a round, in seconds. */
+export type OmokClock = Pick<OmokConfig, "selectSeconds" | "betSeconds">;
 
 /**
  * Values for the bot that fills a place while developing. It is a test aid
@@ -52,6 +61,9 @@ export interface OmokBotConfig {
 
 const config: OmokConfig = configJson;
 const hosting: OmokHostConfig = hostJson;
+
+/** The rules as each way of playing with a time of its own has them: the game's, with that way's time. */
+const WAYS: ReadonlyMap<string, OmokConfig> = new Map(Object.entries(hosting.clocks).map(([way, clock]) => [way, { ...config, ...clock }]));
 const bots: OmokBotConfig = botJson;
 
 /** With bots asked for, places are filled until there are this many players: the show's two. */
@@ -80,6 +92,8 @@ export interface OmokSession {
   frozenAt: number | null;
   /** The state of the host's own random sequence, for the bots. */
   rng: number;
+  /** The way of playing the room asked for, where that way has a time of its own (`host-config.json`); absent for the rules' own. */
+  variant?: string;
 }
 
 /** Why a game was not started or something asked of it was refused. */
@@ -125,6 +139,9 @@ export interface OmokSnapshot {
   /** Whether the game stands still because none of its players is connected. */
   frozen: boolean;
 }
+
+/** The rules `session` is played by: the game's, with the time of the way of playing its room asked for. */
+const rulesOf = (session: OmokSession): OmokConfig => (session.variant === undefined ? config : (WAYS.get(session.variant) ?? config));
 
 const refuse = (reason: OmokHostRefusal): HostResult<OmokSession, OmokHostRefusal> => ({ ok: false, reason });
 
@@ -185,14 +202,15 @@ function botDue(session: OmokSession): { player: number; at: number } | null {
 function botActs(session: OmokSession, player: number, now: number): OmokSession {
   const source = randomSource(session.rng);
   const state = session.state;
+  const rules = rulesOf(session);
   let action: OmokAction | null = null;
   if (state.phase === "select") {
-    const open = openSpots(state.board, config);
+    const open = openSpots(state.board, rules);
     if (open.length > 0) action = { type: "select", spots: open[randomInt(source.next, open.length)] };
   } else if (state.phase === "bet") {
     const points = state.purses.find((each) => each.player === player)?.points ?? 0;
-    const bets = (state.spots ?? []).map(() => config.minBet);
-    let over = randomInt(source.next, Math.max(1, points - bets.length * config.minBet + 1));
+    const bets = (state.spots ?? []).map(() => rules.minBet);
+    let over = randomInt(source.next, Math.max(1, points - bets.length * rules.minBet + 1));
     while (over > 0 && bets.length > 0) {
       const share = 1 + randomInt(source.next, over);
       bets[randomInt(source.next, bets.length)] += share;
@@ -201,7 +219,7 @@ function botActs(session: OmokSession, player: number, now: number): OmokSession
     action = { type: "bet", bets };
   }
   // what the game would not take is left to its clock
-  const result = action === null ? null : applyAction(state, player, action, now, config);
+  const result = action === null ? null : applyAction(state, player, action, now, rules);
   return { ...session, state: result?.ok ? result.state : state, rng: source.state };
 }
 
@@ -222,12 +240,15 @@ export const omokHost: GameHost<OmokSession, OmokHostRefusal> = {
         seats.push({ id, token: null, nick: `봇 ${seats.filter((seat) => seat.token === null).length + 1}` });
       }
     }
-    const created = createGame({ players: seats.map((seat) => seat.id), seed: request.seed, now: request.now, chance: request.chance }, config);
+    // the time of a round's steps is the way of playing the room asks for; a way with none of its own is played by the rules'
+    const way = request.variant !== undefined && WAYS.has(request.variant) ? request.variant : undefined;
+    const created = createGame({ players: seats.map((seat) => seat.id), seed: request.seed, now: request.now, chance: request.chance }, way === undefined ? config : (WAYS.get(way) ?? config));
     if (!created.ok) return refuse(created.reason);
     seats.sort((a, b) => a.id - b.id);
     const session: OmokSession = {
       version: VERSION,
       state: created.state,
+      ...(way === undefined ? {} : { variant: way }),
       players: seats,
       startedAt: request.now,
       frozenAt: null,
@@ -246,7 +267,7 @@ export const omokHost: GameHost<OmokSession, OmokHostRefusal> = {
     // Whatever the clock has brought due comes first: something asked after the time is up
     // is too late, however late the room's own alarm is in saying so.
     const due = this.tick(session, presence, now);
-    const result = applyAction(due.state, player.id, action, now, config);
+    const result = applyAction(due.state, player.id, action, now, rulesOf(session));
     if (!result.ok) return refuse(result.reason);
     return { ok: true, session: settle({ ...due, state: result.state }, presence, now) };
   },
@@ -256,7 +277,7 @@ export const omokHost: GameHost<OmokSession, OmokHostRefusal> = {
     // standing still: nothing runs but the wait for someone to come back
     if (session.frozenAt !== null) return settle(session, presence, now);
     // The game's own time comes first: a bot due at the same moment is too late.
-    const timed = applyTimeout(session.state, now, config);
+    const timed = applyTimeout(session.state, now, rulesOf(session));
     if (timed !== session.state) return settle({ ...session, state: timed }, presence, now);
     // one thing a bot at most each time the clock is looked at: what a bot does changes who is due next
     const due = botDue(session);
@@ -271,16 +292,17 @@ export const omokHost: GameHost<OmokSession, OmokHostRefusal> = {
     const state = session.state;
     // while the game stands still its clock shows what it had left when it stopped
     const at = session.frozenAt ?? now;
+    const rules = rulesOf(session);
     return {
       startedAt: session.startedAt,
       rules: {
-        size: config.size,
-        line: config.line,
-        spots: config.spots,
-        roundPoints: config.roundPoints,
-        minBet: config.minBet,
-        selectSeconds: config.selectSeconds,
-        betSeconds: config.betSeconds,
+        size: rules.size,
+        line: rules.line,
+        spots: rules.spots,
+        roundPoints: rules.roundPoints,
+        minBet: rules.minBet,
+        selectSeconds: rules.selectSeconds,
+        betSeconds: rules.betSeconds,
       },
       view: viewFor(state, seat?.id ?? null),
       players: session.players.map((player) => ({

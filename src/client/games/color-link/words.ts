@@ -64,7 +64,8 @@ const ko = {
       [
         "이 사이트에서는 틀린 증명을 내면 받아들여지지 않을 뿐이고, 남은 시간 안에 고쳐 다시 낼 수 있습니다.",
         "차례의 시간이 지나도록 말을 놓지 않으면 그 라운드는 상대가 1점을 얻습니다. 선공·후공을 시간 안에 고르지 않으면 후공이 됩니다.",
-        "1·2라운드의 판은 방송의 판이고, 나머지 판은 이 사이트가 만든 판입니다. 시간은 모두 방송의 절반입니다.",
+        "1·2라운드의 판은 방송의 판이고, 나머지 판은 이 사이트가 만든 판입니다.",
+        "위에 적은 시간은 방이 처음 갖는 값이고, 방장이 대기실에서 더 길게 바꿀 수 있습니다: 차례 2분(증명 3분 20초), 또는 방송과 같은 3분(증명 5분). 판에서 쓰는 시간은 그 판의 규칙 창에 적혀 있습니다.",
       ],
     ],
   } as RulesSheet,
@@ -252,7 +253,8 @@ const en: typeof ko = {
       [
         "On this site a wrong proof is simply not accepted, and can be corrected and sent again in the time that is left.",
         "If your turn runs out with no pieces placed, your opponent gets the round's point. If you do not choose in time, you go second.",
-        "The boards of Rounds 1 and 2 are the show's; the others were made for this site. Every time limit is half the show's.",
+        "The boards of Rounds 1 and 2 are the show's; the others were made for this site.",
+        "The times above are the ones a room starts with. Its host can make them longer in the waiting room: 2 minutes a turn (3 minutes 20 seconds to prove), or the show's 3 minutes (5 minutes to prove). A game's own rules sheet has the times it is played with.",
       ],
     ],
   } as RulesSheet,
