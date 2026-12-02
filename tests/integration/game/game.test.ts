@@ -325,8 +325,8 @@ describe("GameRoom: playing a game", () => {
     expect(refused.reason).toBe("left-early");
     expect(refused.wait).toBeGreaterThan(0);
     expect(refused.wait).toBeLessThanOrEqual(quitConfig.seconds);
-    // let in once it is over, to watch: the seat stays the room's
-    expect((await later.gameWhere()).view.seat).toBeNull();
+    // let in once it is over, and into the seat the room has been playing for them: a game holds a place for its player
+    expect((await later.gameWhere()).view.seat).toBe(games[acting].view.seat);
     closeAll([...clients.filter((_, n) => n !== acting), later]);
   });
 
