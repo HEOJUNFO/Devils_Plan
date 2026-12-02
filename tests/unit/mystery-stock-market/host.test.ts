@@ -285,7 +285,7 @@ describe("미스터리 거래소 in a room: players who are not there", () => {
     expect(frozen.frozenAt).toBe(T0 + 60_000);
     expect(host.deadline(frozen)).toBe(T0 + 60_000 + STAND_MS);
     // the round's own clock does not run meanwhile: nothing is due but the end of the wait
-    expect(host.tick(frozen, nobody, T0 + 150_000)).toBe(frozen);
+    expect(host.tick(frozen, nobody, T0 + 120_000)).toBe(frozen);
     expect(seenBy(frozen, players, 0, T0 + 90_000, nobody)).toMatchObject({ frozen: true, clock: { round: ROUND_MS - 60_000, stand: STAND_MS - 30_000 } });
     expect(back.frozenAt).toBeNull();
     expect(host.deadline(back)).toBe(T0 + ROUND_MS + 40_000);

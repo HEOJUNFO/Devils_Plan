@@ -1,5 +1,5 @@
 {
-  "standSeconds": 180,
+  "standSeconds": 90,
   "ways": {
     "fresh": { "show": false },
     "show": { "show": true }

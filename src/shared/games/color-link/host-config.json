@@ -1,5 +1,5 @@
 {
-  "standSeconds": 180,
+  "standSeconds": 90,
   "clocks": {
     "long": { "placeSeconds": 120, "chooseSeconds": 120, "proveSeconds": 200 },
     "show": { "placeSeconds": 180, "chooseSeconds": 180, "proveSeconds": 300 }

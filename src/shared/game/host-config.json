@@ -1,4 +1,4 @@
 {
-  "standSeconds": 180,
+  "standSeconds": 90,
   "passSeconds": { "least": 3, "most": 8 }
 }

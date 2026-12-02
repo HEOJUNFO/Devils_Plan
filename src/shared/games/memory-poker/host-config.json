@@ -1,5 +1,5 @@
 {
-  "standSeconds": 180,
+  "standSeconds": 90,
   "rounds": {
     "rounds-five": 5,
     "rounds-three": 3,

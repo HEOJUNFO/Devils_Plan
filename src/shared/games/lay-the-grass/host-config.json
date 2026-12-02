@@ -1,6 +1,6 @@
 {
   "awaySeconds": 7,
-  "standSeconds": 180,
+  "standSeconds": 90,
   "ways": {
     "fresh": {
       "deck": "fresh"

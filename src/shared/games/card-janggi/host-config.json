@@ -1,5 +1,5 @@
 {
-  "standSeconds": 180,
+  "standSeconds": 90,
   "clocks": {
     "long": { "arrangeSeconds": 120, "rearrangeSeconds": 120, "moveSeconds": 60, "proxySeconds": 20 },
     "show": { "arrangeSeconds": 180, "rearrangeSeconds": 180, "moveSeconds": 90, "proxySeconds": 30 }
