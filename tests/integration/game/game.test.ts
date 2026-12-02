@@ -281,6 +281,10 @@ describe("GameRoom: playing a game", () => {
     let alarms = 0;
     for (; alarms < 12 && Date.now() - since <= STAND_MS; alarms++) {
       const due = await scheduledAlarm(stub);
+      // Nothing of the game's is due after the end of that time: an alarm later than it is the room's own (the
+      // seats of those away, given up later still), set once the game was played out. The last move of the game
+      // can leave the clock at the very end of the time, not past it, and the loop would go on to that alarm.
+      if (due > since + STAND_MS) break;
       advanceClock(Math.max(0, due - Date.now()) + 1);
       await runDurableObjectAlarm(stub);
     }
