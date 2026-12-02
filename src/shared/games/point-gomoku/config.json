@@ -4,7 +4,7 @@
   "spots": 3,
   "roundPoints": 10,
   "minBet": 1,
-  "selectSeconds": 45,
-  "betSeconds": 45,
+  "selectSeconds": 31,
+  "betSeconds": 31,
   "idleRounds": 3
 }

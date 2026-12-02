@@ -104,7 +104,7 @@ describe("what a room of 카드 장기 sends", () => {
     const { session, presence } = started(2);
     const rules = seen(session, "t0", presence, T0).rules;
     expect(Object.keys(rules.cards)).toEqual(["rat", "horse", "monkey", "elephant", "giraffe"]);
-    expect(rules).toMatchObject({ secondCards: 4, rounds: 3, goal: 2, arrangeSeconds: 90, rearrangeSeconds: 90, moveSeconds: 45 });
+    expect(rules).toMatchObject({ secondCards: 4, rounds: 3, goal: 2, arrangeSeconds: 63, rearrangeSeconds: 63, moveSeconds: 31 });
   });
 
   it("refuses someone watching, what is no action, and what the rules refuse", () => {

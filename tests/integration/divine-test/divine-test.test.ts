@@ -53,7 +53,7 @@ describe("GameRoom: a room of 신의 시험", () => {
       expect(game).toMatchObject({ room: "DVTAA", game: GAME, frozen: false });
       expect(game.view).toMatchObject({ phase: "play", you: n, players: [0, 1], passed: [], places: null, ended: null });
       expect(game.view.cells).toEqual(EMPTY);
-      expect(game.rules).toEqual({ size: 7, fixed: [{ tile: 1, cell: 3 }], seconds: 1800 });
+      expect(game.rules).toEqual({ size: 7, fixed: [{ tile: 1, cell: 3 }], seconds: 1260 });
     });
 
     act(clients[0], { type: "put", tile: 1, cell: 10 });
@@ -83,7 +83,7 @@ describe("GameRoom: a room of 신의 시험", () => {
     closeAll(clients);
   });
 
-  it("is over when the room's clock says the half hour is up, with nobody ahead of anybody", async () => {
+  it("is over when the room's clock says the 21 minutes are up, with nobody ahead of anybody", async () => {
     const stub = env.GameRoom.getByName("DVTAB");
     const clients = await players("DVTAB", 2);
     await startGame(clients);

@@ -78,7 +78,7 @@ describe("the shipped rules of Count the Rectangles", () => {
   });
 
   it("keep the numbers the document gives", () => {
-    expect(CONFIG).toMatchObject({ teamSize: 3, winsNeeded: 2, answerSeconds: 5, problemSeconds: 150 });
+    expect(CONFIG).toMatchObject({ teamSize: 3, winsNeeded: 2, answerSeconds: 4, problemSeconds: 105 });
   });
 
   it.each([

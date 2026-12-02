@@ -96,7 +96,7 @@ describe("what a room of 포인트 오목 sends", () => {
 
   it("has the numbers of the rules the screen draws the board and checks spots and bets by", () => {
     const { session, presence } = started(2);
-    expect(seen(session, null, presence, T0).rules).toEqual({ size: 19, line: 5, spots: 3, roundPoints: 10, minBet: 1, selectSeconds: 45, betSeconds: 45 });
+    expect(seen(session, null, presence, T0).rules).toEqual({ size: 19, line: 5, spots: 3, roundPoints: 10, minBet: 1, selectSeconds: 31, betSeconds: 31 });
   });
 
   it("refuses someone watching, what is no action, and what the rules refuse", () => {

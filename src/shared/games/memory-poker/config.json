@@ -5,7 +5,7 @@
   "shared": 3,
   "picks": 2,
   "memoriseSeconds": 20,
-  "chooseSeconds": 30,
+  "chooseSeconds": 21,
   "revealSeconds": 12,
   "sharedFromStart": false
 }

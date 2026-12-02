@@ -7,6 +7,7 @@
  * for; seats at the table are drawn when a game starts, not when players join.
  */
 import { DEFAULT_GAME, GAMES, type GameId } from "./games";
+import type { Quit } from "./quit";
 import { readersFor } from "./reading";
 import { wishCount, wishesOf, type Wishes } from "./wish";
 import { cleanLine, cutTo } from "./text";
@@ -264,6 +265,12 @@ export interface LobbyState {
    * a new one, and no more than that.
    */
   barred?: string[];
+  /**
+   * Those who left a game that was being played here, each with the moment
+   * they may come in again (`quit.ts`): the latest few, and nobody whose time
+   * is over once the next one leaves.
+   */
+  quits?: Quit[];
   /** There while the room plays 탈락전: whoever is last in a game sits the next ones out (`knockout.ts`). */
   knockout?: true;
   /**

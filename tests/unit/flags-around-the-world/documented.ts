@@ -8,11 +8,11 @@
 export const SHOWN = 10;
 export const SHOW_SECONDS = 1;
 export const PASSES = 3;
-/** Five seconds later 25 flags, five of the ten among them, and half the show's minute to find those five (the user's decision, 2026-11-26). */
+/** Five seconds later 25 flags, five of the ten among them, and half the show's minute to find those five (the user's decision, 2026-11-26), since 2026-12-02 seven tenths of that (the user's decision for every game). */
 export const GAP_SECONDS = 5;
 export const CHOICES = 25;
 export const ANSWERS = 5;
-export const CHOOSE_SECONDS = 30;
+export const CHOOSE_SECONDS = 21;
 /** A point for each right one, three rounds. */
 export const ROUNDS = 3;
 

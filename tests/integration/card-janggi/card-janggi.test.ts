@@ -56,7 +56,7 @@ describe("GameRoom: a room of 카드 장기", () => {
       expect(game.view).toMatchObject({ phase: "arrange", round: 1, you: n, first, sides: [first, other], turn: null, moves: 0, last: null, log: [], winner: null, mine: [] });
       expect(game.view.board).toEqual({ width: 6, height: 5, cells: "......a....bAa..bBa....b......" });
       expect(game.view.homes).toEqual([12, 17]);
-      expect(game.rules).toMatchObject({ secondCards: 4, rounds: 3, goal: 2, arrangeSeconds: 90, moveSeconds: 45 });
+      expect(game.rules).toMatchObject({ secondCards: 4, rounds: 3, goal: 2, arrangeSeconds: 63, moveSeconds: 31 });
       expect(Object.keys(game.rules.cards).sort()).toEqual([...ALL].sort());
     });
 

@@ -102,7 +102,7 @@ describe("what a room of HIT, STAY sends", () => {
 
   it("has the numbers of the rules the screen's sheet is written with", () => {
     const { session, presence } = started(2);
-    expect(seen(session, null, presence, T0).rules).toEqual({ dealt: 3, startChips: 30, basicBet: 1, basicBetEvery: 10, limitLowest: 5, limitHighest: 12, revealSeconds: 15, cards: 35 });
+    expect(seen(session, null, presence, T0).rules).toEqual({ dealt: 3, startChips: 30, basicBet: 1, basicBetEvery: 10, limitLowest: 5, limitHighest: 12, revealSeconds: 11, cards: 35 });
   });
 
   it("refuses someone watching, what is no action, and what the rules refuse", () => {

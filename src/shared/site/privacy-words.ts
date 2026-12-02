@@ -34,12 +34,14 @@ export interface PrivacyFacts {
   madeMinutes: number;
   /** Minutes a browser keeps which room it was last put away in: as long as a room holds an away player's place (`awaySlotSeconds`, `room-config.json`). */
   seatMinutes: number;
+  /** Seconds someone who left a game being played is kept out of rooms (`seconds`, `quit-config.json`). */
+  quitSeconds: number;
   /** Days back a browser last came and is still counted as back "within the week" (`weekDays`, `numbers-config.json`). */
   weekDays: number;
 }
 
 /** When the notice was last changed to follow the code. */
-const CHANGED = "2026-11-30";
+const CHANGED = "2026-12-02";
 
 const ko = {
   /** The link under every page, and the page's own heading. */
@@ -64,6 +66,7 @@ const ko = {
         "로비에서 모임에 가겠다고 누르면, 어느 모임인지와 그 말을 거둘 때 쓰는 임의의 값 하나를 더 이 브라우저에 둡니다.",
         "방의 최근 채팅과 마지막 모습, 그 방에서 가려 둔 사람은 새로 고침에 대비해 그 탭이 열려 있는 동안만 둡니다. 로비 채팅에서 이 탭이 들은 말도 그렇게 둡니다.",
         `방에 있던 탭이 닫히거나 가려지면 그 방의 코드와 그때의 시각을 이 브라우저에 둡니다. ${facts.seatMinutes}분 안에 다시 오면 하던 방으로 돌아가는 길을 보여 주는 데만 쓰고, 그 뒤에는 쓰지 않으며 다음에 페이지를 열 때 지웁니다.`,
+        `다른 사람이 아직 하고 있는 게임에서 나가기를 누르면 ${facts.quitSeconds}초 동안 방에 들어갈 수 없고, 그 시간이 끝나는 시각을 이 브라우저에 둡니다. 그 시각이 지나면 쓰지 않습니다.`,
         `로비에 마지막으로 온 날짜를 이 브라우저에 둡니다. 다시 오는 사람이 얼마나 되는지 세려고, 그날 처음 로비에 들어올 때 「처음 옴」, 「어제 옴」, 「${facts.weekDays}일 안에 옴」, 「더 오래전에 옴」 넷 가운데 한 마디를 서버에 보냅니다. 화면이 한국어인지 영어인지, 손가락으로 누르는 화면인지도 그 한 마디와 함께 보냅니다. 날짜는 보내지 않습니다.`,
         "브라우저 설정에서 이 사이트의 데이터를 지우면 모두 사라집니다.",
       ],
@@ -73,6 +76,7 @@ const ko = {
       lines: [
         "방은 닉네임, 위의 임의의 값, 자리, 게임의 진행을 서버에 가지고 있습니다. 방장이 방에 약속 시간을 알리면 그 시간도 방과 함께 가지고 있고, 방에 들어온 사람 모두에게 보입니다. 다음에 하고 싶은 게임을 고르면 그것도 자리와 함께 가지고 있습니다. 대기실에서 관전을 켜면 그것도 자리와 함께 가지고 있고, 방 사람들에게 보입니다.",
         `마지막 사람이 나가기를 누르면 방에 있던 것은 바로 지워집니다. 모두 연결이 끊긴 채 남은 방은 ${facts.roomHours}시간 뒤에 지워집니다.`,
+        `다른 사람이 아직 하고 있는 게임에서 나가기를 누르면, 방은 나간 사람의 임의의 값과 다시 들어올 수 있는 시각(${facts.quitSeconds}초 뒤)을 가지고 있습니다. 그 방에 다시 들이지 않는 데만 쓰고, 방이 지워질 때 함께 지워집니다.`,
         "같은 방 사람들은 닉네임, 접속해 있는지, 채팅, 그 방에서 몇 판을 하고 몇 번 이겼는지를 봅니다.",
         "대기실에서 규칙을 펴 둔 동안에는 방의 다른 사람들에게 규칙을 읽는 사람이 몇 명인지가 전해집니다. 누구인지는 전하지 않고, 저장하지 않습니다.",
         "대기실에서 다음에 하고 싶은 게임을 고르면 방 사람들에게 게임마다 고른 사람 수가 전해집니다. 누구인지는 전하지 않습니다. 고른 것은 거두거나 방장이 게임을 바꿀 때까지 방에 남고, 방이 지워질 때 함께 지워집니다.",
@@ -152,6 +156,7 @@ const en: typeof ko = {
         "If you say in the lobby that you will come to a meet-up, which meet-up it is and a second random value, used to take that word back, are kept in this browser.",
         "A room's recent chat, how it last looked and whom you hid in it are kept only while that tab is open, in case the page is loaded again. So are the lines this tab heard in the lobby's chat.",
         `When a tab in a room is closed or hidden, the room's code and the time are kept in this browser, only to offer you the way back to that room if you return within ${facts.seatMinutes} minutes. After that they are not used, and they are removed the next time the page is opened.`,
+        `If you press Leave in a game others are still playing, you cannot enter a room for ${facts.quitSeconds} seconds, and the time that ends is kept in this browser. It is not used after that time.`,
         `The day you last came to the lobby is kept in this browser. To count how many people come back, the first time you come to the lobby on a day it sends the server one of four words: "new", "came yesterday", "came within ${facts.weekDays} days" or "came longer ago". Along with that word it sends whether the page is in Korean or English and whether it is being used on a touch screen. The day itself is not sent.`,
         "Clearing this site's data in your browser's settings removes all of it.",
       ],
@@ -161,6 +166,7 @@ const en: typeof ko = {
       lines: [
         "The room holds your nickname, the random value above, your seat and the game's progress on the server. If the host tells the room a meeting time, the room holds that too, and everyone who enters the room sees it. If you pick the game you want next, the room holds that with your seat. If you turn Watch on in the waiting room, the room holds that with your seat too, and everyone in the room sees it.",
         `When the last player presses leave, what the room held is deleted at once. A room left with everyone disconnected is deleted after ${facts.roomHours} hours.`,
+        `If you press Leave in a game others are still playing, the room holds the random value of whoever left and the time they may come back in (${facts.quitSeconds} seconds on). It is used only to keep them out of that room, and is deleted with the room.`,
         "People in the same room see your nickname, whether you are connected, your chat, and how many games you have played and won in that room.",
         "While you have the rules open in a waiting room, the others in the room are told how many people are reading them, not who. It is not stored.",
         "If you pick the game you want next in a waiting room, the people in the room are told how many picked each game, not who. Your pick stays in the room until you take it back or the host changes the game, and is deleted with the room.",

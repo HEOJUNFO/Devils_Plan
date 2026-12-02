@@ -7,6 +7,7 @@
  * three lines: a sentence changed here is looked at on the page it is on.
  */
 import { GAME_IDS } from "../shared/games";
+import { enTime, koTime } from "../shared/lang";
 import type { JoinWay } from "../shared/numbers";
 import type { RejectReason } from "../shared/protocol";
 import { SITE_WORDS } from "../shared/site/words";
@@ -179,6 +180,8 @@ const ko = {
     join: "입장",
     /** Under the form, from the press that asks for a room until the room answers. */
     entering: "방에 들어가는 중입니다.",
+    /** Under the form, to whoever left a game that was being played and asks for a room before the time out is over (`quit.ts`). */
+    heldOut: (seconds: number) => `게임 도중에 나가서 ${seconds}초 뒤에 방에 들어갈 수 있습니다.`,
   },
   rooms: {
     title: "열린 방",
@@ -501,6 +504,8 @@ const ko = {
   game: {
     leave: "나가기",
     leaveConfirm: "한 번 더 누르면 나감",
+    /** The same, while leaving costs a time out (`quit.ts`): others are still playing the game. Wider than the button's place: looked at on the screen. */
+    leaveConfirmCost: (seconds: number) => `한 번 더 누르면 나감 (${koTime(seconds)}간 입장 불가)`,
     tabs: "오른쪽 칸에 보일 것",
     log: "기록",
     standings: "현황",
@@ -648,6 +653,8 @@ const ko = {
     "code-taken": "방을 만들지 못했습니다. 다시 시도해 주세요.",
     "join-timeout": "연결이 너무 오래 걸렸습니다. 다시 시도해 주세요.",
     "kicked": "방장이 이 방에서 내보냈습니다.",
+    // (said with the seconds left where the room gave them: `entry.heldOut`)
+    "left-early": "게임 도중에 나가서 잠시 뒤에 방에 들어갈 수 있습니다.",
     "not-kept": "서버가 지금 방에 들이지 못했습니다. 잠시 뒤에 다시 해 주세요.",
   } satisfies Record<RejectReason, string>,
   /** Why something asked of the room was refused, for the waiting room. Refused moves are explained on the game screen. */
@@ -778,6 +785,7 @@ const en: typeof ko = {
     code: "Room code",
     join: "Join",
     entering: "Entering the room.",
+    heldOut: (seconds) => `You left a game in progress: you can enter a room in ${seconds} s.`,
   },
   rooms: {
     title: "Open rooms",
@@ -996,6 +1004,7 @@ const en: typeof ko = {
   game: {
     leave: "Leave",
     leaveConfirm: "Press again to leave",
+    leaveConfirmCost: (seconds) => `Press again to leave (${enTime(seconds)} lockout)`,
     tabs: "What the right-hand column shows",
     log: "Log",
     standings: "Players",
@@ -1111,6 +1120,7 @@ const en: typeof ko = {
     "code-taken": "The room could not be made. Try again.",
     "join-timeout": "Connecting took too long. Try again.",
     "kicked": "The host removed you from this room.",
+    "left-early": "You left a game in progress: you can enter a room in a moment.",
     "not-kept": "The server could not let you in just now. Try again in a moment.",
   },
   refused: {

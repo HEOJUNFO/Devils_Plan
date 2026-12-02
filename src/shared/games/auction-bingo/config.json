@@ -5,7 +5,7 @@
   "pieces": 3,
   "pieceWorth": 1,
   "minPlayers": 3,
-  "chooseSeconds": 23,
-  "bidSeconds": 23,
+  "chooseSeconds": 16,
+  "bidSeconds": 16,
   "resultSeconds": 8
 }

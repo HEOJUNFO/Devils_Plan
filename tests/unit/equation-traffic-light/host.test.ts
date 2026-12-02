@@ -102,7 +102,7 @@ describe("what a room of 수식 신호등 sends", () => {
 
   it("has the numbers of the rules the screen checks an equation with", () => {
     const { session, presence } = started(2);
-    expect(seen(session, null, presence, T0).rules).toEqual({ cells: 9, createSeconds: 150, guessSeconds: 150, maxDigits: config.maxDigits });
+    expect(seen(session, null, presence, T0).rules).toEqual({ cells: 9, createSeconds: 105, guessSeconds: 105, maxDigits: config.maxDigits });
   });
 
   it("refuses someone watching, what is no action, and what the rules refuse", () => {

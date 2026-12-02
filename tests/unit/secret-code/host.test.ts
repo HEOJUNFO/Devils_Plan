@@ -83,7 +83,7 @@ describe("what a room of 비밀 코드 sends", () => {
       expect(JSON.stringify(sent)).not.toContain("rng");
       expect(JSON.stringify(sent)).not.toContain(JSON.stringify(session.state.code));
     }
-    expect(seen(session, "t0", presence, T0 + 1000).rules).toEqual({ codeLength: 4, roundSeconds: 240, showSeconds: 8 });
+    expect(seen(session, "t0", presence, T0 + 1000).rules).toEqual({ codeLength: 4, roundSeconds: 168, showSeconds: 8 });
     expect(seen(session, "t0", presence, T0 + 1000).players[2]).toEqual({ id: 2, nick: "P2", bot: false, connected: true, left: false });
   });
 
@@ -170,6 +170,9 @@ describe("a room of 비밀 코드 whose players come and go", () => {
     const { session } = started(2);
     expect(codeHost.holdsPlace(session, "t1")).toBe(true);
     expect(codeHost.holdsPlace(session, "t5")).toBe(false);
+    // whoever has passed is done with a game that goes on for the others: leaving it then costs them nothing (`quit.ts`)
+    const further = { ...session, state: { ...session.state, passed: [1] } };
+    expect([codeHost.done?.(session, "t1"), codeHost.done?.(further, "t1"), codeHost.done?.(further, "t0"), codeHost.done?.(further, "t5")]).toEqual([false, true, false, false]);
     expect(codeHost.usable(JSON.parse(JSON.stringify(session)))).toBe(true);
     expect(codeHost.usable({ ...session, version: 0 })).toBe(false);
     expect(codeHost.usable(null)).toBe(false);

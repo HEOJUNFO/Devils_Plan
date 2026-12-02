@@ -18,8 +18,8 @@ export const COPIES = 2;
 /** The total of the numbers in the cups cannot exceed 30. */
 export const MAX_SUM = 30;
 
-/** The show gives five minutes to distribute the cubes; the site gives half (the user's decision, 2026-11-26). */
-export const ARRANGE_SECONDS = 150;
+/** The show gives five minutes to distribute the cubes; the site gave half (the user's decision, 2026-11-26), and since 2026-12-02 seven tenths of that, to the second (the user's decision for every game). */
+export const ARRANGE_SECONDS = 105;
 
 /** Two consecutive wins end the game. */
 export const WINS_IN_A_ROW = 2;

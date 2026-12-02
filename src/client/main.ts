@@ -86,6 +86,7 @@ import { ORIGIN, SITE_NAME } from "../shared/site/words";
 import { gameReader } from "../shared/parts";
 import readingConfig from "../shared/reading-config.json";
 import roomConfig from "../shared/room-config.json";
+import quitConfig from "../shared/quit-config.json";
 import soundConfig from "../shared/sound-config.json";
 import voiceConfig from "../shared/voice-config.json";
 import { createChat } from "./chat";
@@ -503,6 +504,54 @@ markNews();
 
 drawLobbyArt(el<HTMLCanvasElement>("lobby-art"));
 
+/** Where this browser keeps until when it goes into no room (`holdOut`). */
+const HELD_KEY = storageKey("held");
+/** The wait that takes the time out's sentence off the lobby when it is over. */
+let heldClear: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Until when this browser goes into no room, for having left a game that
+ * was being played (ms since the epoch); 0 for not at all. Never longer
+ * from now than the time out itself: a clock set back does not keep
+ * anyone out for a day.
+ */
+function heldUntil(): number {
+  const kept = Number(localStorage.getItem(HELD_KEY));
+  const now = Date.now();
+  return Number.isFinite(kept) && kept > now ? Math.min(kept, now + quitConfig.seconds * 1000) : 0;
+}
+
+/**
+ * Keeps this browser out of rooms for `seconds` from now: its player left a
+ * game the others were still playing. The room left keeps them out by
+ * itself; every other room is kept from by this page, which is all a
+ * browser's own token would be good for there (`Quit` of `quit.ts`).
+ */
+function holdOut(seconds: number): void {
+  const until = Math.max(heldUntil(), Date.now() + Math.min(seconds, quitConfig.seconds) * 1000);
+  localStorage.setItem(HELD_KEY, String(until));
+}
+
+/**
+ * Whether this browser is being kept out of rooms now. Where it is, the
+ * lobby says for how long, as of this press: the line is an alert, read out
+ * when it changes, so it does not count down, and is taken off when the
+ * time is over if nothing else has been said in its place.
+ */
+function heldOut(): boolean {
+  const until = heldUntil();
+  if (until === 0) return false;
+  const said = WORDS.entry.heldOut(Math.ceil((until - Date.now()) / 1000));
+  notice.textContent = said;
+  notice.classList.remove("going");
+  if (heldClear !== null) clearTimeout(heldClear);
+  heldClear = setTimeout(() => {
+    heldClear = null;
+    if (notice.textContent === said) notice.textContent = "";
+  }, until - Date.now());
+  return true;
+}
+
 function loadToken(): string {
   const key = storageKey("token");
   let token = localStorage.getItem(key);
@@ -668,6 +717,12 @@ let dismissedGame: number | null = null;
 let leaveArmed: ReturnType<typeof setTimeout> | null = null;
 /** When it was pressed the first time (`performance.now()`). */
 let leaveArmedAt = 0;
+/**
+ * How many seconds leaving the room now would keep this player out of rooms
+ * for, as the room last said with its game (`leaveCost`; `quit.ts`): 0 for
+ * nothing, which it is outside a game the others are still playing.
+ */
+let leaveCost = 0;
 /** Whether the connection to the room is up; the waiting room says so when it is not. */
 let online = false;
 /**
@@ -1869,6 +1924,7 @@ function enterMeet(meet: Meet): void {
   if ((entering !== null && socket !== null) || creating || currentCode !== "") return;
   const nick = readNick();
   if (nick === null) return;
+  if (heldOut()) return;
   if (roomsSent !== null && roomsSent.of !== meet.game) {
     // the rooms of the meeting's game are asked for (`pickGame`, by the press that came here) and waited for
     meetWaited = { start: meet.start, at: Date.now() };
@@ -2829,6 +2885,8 @@ function renderNewRoom(): void {
 /** The form for a new room: which game, and who may come in. */
 function showNewRoom(): void {
   if (readNick() === null) return;
+  // nobody fills in a form for a room they are not let make yet
+  if (heldOut()) return;
   notice.textContent = "";
   entry.hidden = true;
   newRoom.hidden = false;
@@ -3939,6 +3997,8 @@ function connect(code: string, create: boolean, nick: string, attemptsLeft = 0, 
       return;
     }
     if (message.type === "game") {
+      // what leaving would cost comes with every word on the game, and is nothing where the room says nothing of it
+      leaveCost = message.leaveCost ?? 0;
       // A game that is over is shown to its end only to those who watched it
       // end: someone arriving after it, or who has put its results away, is
       // in the waiting room.
@@ -4095,6 +4155,9 @@ function connect(code: string, create: boolean, nick: string, attemptsLeft = 0, 
       return;
     }
     if (message.reason === "kicked") sentOutOf.add(code);
+    // The room this player left a game of keeps them out, whatever this browser remembers of it (its store was
+    // emptied since): the wait is the room's, and this browser keeps to it everywhere, as if it had noted it itself.
+    if (message.reason === "left-early" && message.wait !== undefined) holdOut(message.wait);
     // A quick join found the room full or gone by the time it got there, or one this player was sent out of: the next one waiting is tried.
     let next: string | undefined;
     if (quickRest !== null && (message.reason === "full" || message.reason === "not-found" || message.reason === "kicked")) {
@@ -4135,6 +4198,8 @@ function connect(code: string, create: boolean, nick: string, attemptsLeft = 0, 
       syncEntry();
     }
     showLobby(REJECT_TEXT[message.reason]);
+    // (with how long, where this browser knows)
+    if (message.reason === "left-early") heldOut();
   });
 }
 
@@ -4152,6 +4217,7 @@ function readNick(): string | null {
 function createRoom(): void {
   const nick = readNick();
   if (nick === null) return;
+  if (heldOut()) return;
   setEntering(null);
   localStorage.setItem(storageKey("game"), chosenGame);
   localStorage.setItem(storageKey("listed"), listedOwn ? "1" : "0");
@@ -4199,6 +4265,7 @@ function joinRoom(code: string, via: JoinWay): void {
   if (entering === code && socket !== null) return;
   const nick = readNick();
   if (nick === null) return;
+  if (heldOut()) return;
   // a room asked for by name is the only one tried
   quickRest = null;
   connect(code, false, nick, 0, via);
@@ -4216,6 +4283,7 @@ function joinRoom(code: string, via: JoinWay): void {
 function quickJoin(): void {
   if (entering !== null && socket !== null) return;
   if (readNick() === null) return;
+  if (heldOut()) return;
   if (roomsSent === null) {
     // The list has not come yet (the page has just opened, or the list's connection is down): the press is kept
     // and taken up when it comes. Said as "no room is waiting", it was untrue under a list still loading, and
@@ -4397,6 +4465,7 @@ function leaveRoom(): void {
   dropSeat(currentCode);
   seatCode = "";
   showOptions(false);
+  quitGame();
   voice.leave();
   send({ type: "leave" });
   disconnect();
@@ -4404,6 +4473,19 @@ function leaveRoom(): void {
   codeInput.value = "";
   syncEntry();
   showLobby();
+  // said in the lobby, where the buttons it holds back are
+  heldOut();
+}
+
+/**
+ * Notes that the room is about to be left of this player's own will: where
+ * that is out of a game the others are still playing, this browser goes
+ * into no room for the time out the room said (`holdOut`). The room notes
+ * the same of itself when it hears `leave`.
+ */
+function quitGame(): void {
+  if (gameOn && leaveCost > 0) holdOut(leaveCost);
+  leaveCost = 0;
 }
 
 createButton.addEventListener("click", showNewRoom);
@@ -4543,7 +4625,8 @@ leaveGameButton.addEventListener("click", () => {
     return;
   }
   leaveArmedAt = performance.now();
-  leaveGameButton.textContent = WORDS.game.leaveConfirm;
+  // while the others are still playing, leaving costs a time out, and the press that would do it is told so first
+  leaveGameButton.textContent = gameOn && leaveCost > 0 ? WORDS.game.leaveConfirmCost(leaveCost) : WORDS.game.leaveConfirm;
   // the longer words reach over where the voice controls sit beside the button: they give way meanwhile
   frame.classList.add("leaving");
   leaveArmed = setTimeout(disarmLeave, LEAVE_CONFIRM_MS);
@@ -5115,6 +5198,7 @@ function followAddress(): void {
   appointment = at === null || stands === null ? null : { code: linked, at, game: invitedGame };
   if (socket !== null) {
     // an invitation opened from inside another room: that room is left
+    quitGame();
     voice.leave();
     send({ type: "leave" });
     disconnect();
@@ -5129,6 +5213,8 @@ function followAddress(): void {
   // A name the page offered takes nobody into a room by itself: it is seen first, and one press goes in with it.
   // Nor does a link whose time is still some way off: the time is what it was opened for, and is read first
   // (with the calendar link under it); the lit button goes in now all the same.
+  // (nor does a link take in someone who is kept out of rooms for having left a game: the lobby says for how long)
+  if (nick !== null && nickInput.value !== suggestedNick && stands !== "ahead" && heldOut()) return;
   if (nick !== null && nickInput.value !== suggestedNick && stands !== "ahead") connect(linked, false, nick, 0, "link");
   else if (nick !== null && nickInput.value !== suggestedNick) joinButton.focus({ preventScroll: true });
   else if (nick === null) nickInput.focus();

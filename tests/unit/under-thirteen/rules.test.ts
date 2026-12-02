@@ -147,7 +147,7 @@ describe("무거운 13: the numbers of the game", () => {
     expect(config.cards).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(chipSet(config)).toEqual(["red", "red", "green", "green", "blue", "blue", "rainbow"]);
     expect(roundsOf(config)).toEqual({ perSet: 7, total: 14 });
-    expect(config.submitSeconds).toBe(90);
+    expect(config.submitSeconds).toBe(63);
   });
 
   it.each<[string, Partial<UnderConfig>]>([

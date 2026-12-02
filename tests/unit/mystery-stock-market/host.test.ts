@@ -99,7 +99,7 @@ describe("미스터리 거래소 in a room: starting", () => {
 
     expect(sent.rules).toEqual({
       rounds: 24,
-      roundSeconds: 150,
+      roundSeconds: 105,
       startCash: 100000,
       startPrice: 10000,
       floorPrice: 100,

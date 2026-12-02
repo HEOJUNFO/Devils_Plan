@@ -84,7 +84,7 @@ describe("what a room of 신의 시험 sends", () => {
       expect(JSON.stringify(sent)).not.toContain("token");
       expect(JSON.stringify(sent)).not.toContain("boards");
     }
-    expect(seen(session, "t0", begun.presence, T0 + 1000).rules).toEqual({ size: 7, fixed: [{ tile: 1, cell: 3 }], seconds: 1800 });
+    expect(seen(session, "t0", begun.presence, T0 + 1000).rules).toEqual({ size: 7, fixed: [{ tile: 1, cell: 3 }], seconds: 1260 });
     expect(seen(session, "t0", begun.presence, T0 + 1000).players[2]).toEqual({ id: 2, nick: "P2", bot: false, connected: true, left: false });
   });
 
@@ -179,6 +179,9 @@ describe("a room of 신의 시험 whose players come and go", () => {
     const { session } = started(2);
     expect(divineHost.holdsPlace(session, "t1")).toBe(true);
     expect(divineHost.holdsPlace(session, "t5")).toBe(false);
+    // whoever has passed is done with a game that goes on for the others: leaving it then costs them nothing (`quit.ts`)
+    const further = { ...session, state: { ...session.state, passed: [1] } };
+    expect([divineHost.done?.(session, "t1"), divineHost.done?.(further, "t1"), divineHost.done?.(further, "t0"), divineHost.done?.(further, "t5")]).toEqual([false, true, false, false]);
     expect(divineHost.usable(JSON.parse(JSON.stringify(session)))).toBe(true);
     expect(divineHost.usable({ ...session, version: 0 })).toBe(false);
     expect(divineHost.usable(null)).toBe(false);

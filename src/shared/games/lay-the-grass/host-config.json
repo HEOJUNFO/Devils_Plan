@@ -1,5 +1,5 @@
 {
-  "awaySeconds": 10,
+  "awaySeconds": 7,
   "standSeconds": 180,
   "ways": {
     "fresh": {

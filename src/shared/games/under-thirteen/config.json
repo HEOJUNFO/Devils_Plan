@@ -4,10 +4,10 @@
   "chipsOfEach": 2,
   "rainbowChips": 1,
   "sets": 2,
-  "spotSeconds": 15,
-  "submitSeconds": 90,
+  "spotSeconds": 11,
+  "submitSeconds": 63,
   "chipsSeconds": 4,
-  "turnSeconds": 10,
+  "turnSeconds": 7,
   "placeSeconds": 2,
   "pauseSeconds": 6
 }

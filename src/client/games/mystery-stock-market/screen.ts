@@ -96,7 +96,7 @@ const CELLS_IN_ROW = 4;
 /** The widest a name is drawn in the list of players, in pixels. */
 const NAME_WIDTH = 62;
 /** With this many seconds or fewer of the round left, the clock turns red: the last fifth of a round, as the last minute the show's dealer calls is of its five. */
-const HURRY_FROM = 30;
+const HURRY_FROM = 21;
 /** Seconds the results are on show before Enter starts another game: the host may have been pressing Enter to finish a round. */
 const RESULTS_HOLD = 1.5;
 /** How many of the first places the results name in the bar, and how wide its lines may be. */

@@ -34,7 +34,7 @@ const ko = {
     brief: {
       goal: "점을 이어 숫자에 맞는 울타리 하나를 먼저 완성하면 승리.",
       play: "칸의 숫자는 그 칸을 둘러싼 선의 수이고, 모든 선은 하나의 닫힌 고리여야 합니다.",
-      end: "다 그리면 버저. 맞으면 통과. 한 사람만 남거나 20분(고급은 30분)이 지나면 끝납니다.",
+      end: "다 그리면 버저. 맞으면 통과. 한 사람만 남거나 14분(고급은 21분)이 지나면 끝납니다.",
     },
     parts: [
       "여섯 명까지 같은 문제를 각자 자기 판에서 풉니다. 혼자서도 시작할 수 있습니다. 판은 초급과 중급이 가로 7칸, 세로 7칸이고 고급은 가로 10칸, 세로 10칸입니다. 칸마다 네 귀퉁이에 점이 있습니다. 일부 칸에는 0부터 3까지의 숫자가 적혀 있습니다.",
@@ -47,7 +47,7 @@ const ko = {
       ],
       "방송에서는 유배지의 네 사람이 같은 문제를 동시에 풀었고, 끝까지 완성하지 못한 한 사람이 탈락했습니다. 이 사이트에서는 먼저 통과한 순서대로 순위가 정해집니다. 방송의 문제는 하나였습니다. 판의 크기와 난이도, 제한 시간, 틀렸을 때 어떻게 되는지는 방송에 나오지 않아 채웠습니다.",
       [
-        "아직 풀고 있는 사람이 한 명만 남으면 판이 끝납니다 (두 명이면 한 사람이 통과하는 순간). 혼자 하는 판은 통과하면 끝납니다. 제한 시간(초급과 중급 20분, 고급 30분)이 지나도 끝나며, 통과하지 못한 사람은 통과한 사람 다음 순위를 함께 받습니다.",
+        "아직 풀고 있는 사람이 한 명만 남으면 판이 끝납니다 (두 명이면 한 사람이 통과하는 순간). 혼자 하는 판은 통과하면 끝납니다. 제한 시간(초급과 중급 14분, 고급 21분)이 지나도 끝나며, 통과하지 못한 사람은 통과한 사람 다음 순위를 함께 받습니다.",
         "틀린 울타리로 버저를 누르면 15초 동안 버저를 다시 누를 수 없습니다. 고리가 아닌지, 숫자가 안 맞는지만 알려 줍니다.",
         "선을 한 번 더 누르면 ×가 됩니다. 선이 없다고 적어 두는 내 표시이고, 확인할 때는 보지 않습니다.",
         "다른 사람의 판은 보이지 않습니다. 그린 선의 수와 틀린 횟수만 보이고, 판이 끝나면 정답이 나옵니다.",
@@ -186,7 +186,7 @@ const en: typeof ko = {
     brief: {
       goal: "Be the first to join the dots into the one fence that fits the numbers.",
       play: "A number says how many lines run round its square, and all the lines must form one closed loop.",
-      end: "Press the buzzer when it is done. A right fence passes. It ends when one player is left, or after 20 minutes (30 for a hard puzzle).",
+      end: "Press the buzzer when it is done. A right fence passes. It ends when one player is left, or after 14 minutes (21 for a hard puzzle).",
     },
     parts: [
       "For up to six players, each solving the same puzzle on a board of their own. One player can start it alone. The board is 7 squares by 7 for an easy or a medium puzzle and 10 by 10 for a hard one, with a dot at every corner of every square. Some squares hold a number from 0 to 3.",
@@ -199,7 +199,7 @@ const en: typeof ko = {
       ],
       "In the show the four players in the place of exile solved one puzzle at the same time, and the one who never finished was eliminated. On this site players are ranked in the order they pass. The show had one puzzle. It does not say how large the board was, how hard the puzzle was, how long there was, or what a wrong answer cost: those are filled in here.",
       [
-        "The game ends when only one player is still working (with two players, the moment one passes). A game played alone ends when you pass. It also ends when the time is up (20 minutes for an easy or a medium puzzle, 30 for a hard one); those who have not passed share the place after those who have.",
+        "The game ends when only one player is still working (with two players, the moment one passes). A game played alone ends when you pass. It also ends when the time is up (14 minutes for an easy or a medium puzzle, 21 for a hard one); those who have not passed share the place after those who have.",
         "Pressing the buzzer with a wrong fence locks your buzzer for 15 seconds. You are told only whether it is not a loop or a number is not met.",
         "Pressing a line once more makes it a ×: your own note that no line goes there. It is not checked.",
         "You do not see anyone else's board, only how many lines they have drawn and how often they were wrong. The answer is shown when the game is over.",

@@ -299,6 +299,8 @@ export const fenceHost: GameHost<FenceSession, FenceHostRefusal> = {
 
   holdsPlace: (session, token) => session.players.some((seat) => seat.token === token),
 
+  done: (session, token) => session.players.some((seat) => seat.token === token && session.state.passed.includes(seat.id)),
+
   deadline(session) {
     if (session.state.phase === "ended") return null;
     if (session.frozenAt !== null) return session.frozenAt + hosting.standSeconds * 1000;

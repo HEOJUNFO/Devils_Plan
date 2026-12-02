@@ -102,7 +102,7 @@ describe("what a room of 수식의 탑 sends", () => {
 
   it("has the numbers of the rules the screen draws the towers by and its sheet is written with", () => {
     const { session, presence } = started(2);
-    expect(seen(session, null, presence, T0).rules).toEqual({ positions: 4, blocks: 16, goal: 7, firstPoints: 1, morePoints: 2, thinkSeconds: 150, saySeconds: 5, moreSeconds: 60, moveSeconds: 60, maxMoves: 20, maxRounds: 40 });
+    expect(seen(session, null, presence, T0).rules).toEqual({ positions: 4, blocks: 16, goal: 7, firstPoints: 1, morePoints: 2, thinkSeconds: 105, saySeconds: 4, moreSeconds: 42, moveSeconds: 42, maxMoves: 20, maxRounds: 40 });
   });
 
   it("refuses someone watching, what is no action, and what the rules refuse", () => {

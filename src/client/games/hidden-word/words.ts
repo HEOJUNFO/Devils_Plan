@@ -49,11 +49,11 @@ const ko = {
       [
         "출제자는 자기 히든 워드와 관련된 힌트 낱말을 하나씩 냅니다. 힌트는 한글 명사이고, 게임의 낱말 목록에 있는 낱말이어야 합니다.",
         "힌트를 낼 때마다 히든 워드와 그 힌트의 유사도(%)가 모두에게 공개됩니다.",
-        "7분 30초 안에 힌트를 10개까지 낼 수 있습니다. 유사도 95% 이상인 힌트가 나오면 힌트 제시는 바로 끝납니다.",
-        "10개를 다 내거나 7분 30초가 지나도 95%가 없으면, 게임의 낱말 목록에서 히든 워드와 유사도가 가장 높은 낱말이 자동으로 공개되고 답 적기로 넘어갑니다.",
+        "5분 15초 안에 힌트를 10개까지 낼 수 있습니다. 유사도 95% 이상인 힌트가 나오면 힌트 제시는 바로 끝납니다.",
+        "10개를 다 내거나 5분 15초가 지나도 95%가 없으면, 게임의 낱말 목록에서 히든 워드와 유사도가 가장 높은 낱말이 자동으로 공개되고 답 적기로 넘어갑니다.",
       ],
       [
-        "출제자를 뺀 모두가 2분 30초 안에 히든 워드라고 생각하는 낱말을 적고, 답은 동시에 공개됩니다.",
+        "출제자를 뺀 모두가 1분 45초 안에 히든 워드라고 생각하는 낱말을 적고, 답은 동시에 공개됩니다.",
         "피스 1개를 쓰면 답을 하나 더 적을 수 있습니다. 히든 워드 하나에 한 번만 쓸 수 있습니다.",
         "맞힌 사람은 모두 승점 1점을 얻고, 그 출제자의 차례가 끝납니다.",
         "아무도 못 맞히면 출제자가 승점을 얻고 힌트를 다시 냅니다. 힌트 제시는 3차까지이고, 1차 뒤에 1점, 2차 뒤에 2점, 3차 뒤에 3점이 쌓입니다.",
@@ -253,11 +253,11 @@ const en: typeof ko = {
       [
         "The word setter gives clue words related to their hidden word, one at a time. A clue is a Korean noun, and has to be in the game's list of words.",
         "With each clue, its similarity score with the hidden word is shown to everyone.",
-        "The setter has 7 minutes 30 seconds and ten clues at most. A clue with a similarity score of at least 95% ends the clues at once.",
-        "If ten clues or the 7 minutes 30 seconds pass without one, the word of the game's list with the highest similarity score to the hidden word is automatically revealed, and the answers follow.",
+        "The setter has 5 minutes 15 seconds and ten clues at most. A clue with a similarity score of at least 95% ends the clues at once.",
+        "If ten clues or the 5 minutes 15 seconds pass without one, the word of the game's list with the highest similarity score to the hidden word is automatically revealed, and the answers follow.",
       ],
       [
-        "Everyone but the setter has 2 minutes 30 seconds to write down what they think the hidden word is, and the answers are revealed together.",
+        "Everyone but the setter has 1 minute 45 seconds to write down what they think the hidden word is, and the answers are revealed together.",
         "A Piece buys one additional answer, once for each hidden word.",
         "Everyone with the correct answer scores a point, and that setter's turn is over.",
         "With no correct answers the setter scores and gives clues again: up to three stages, with 1 point after the first, 2 after the second and 3 after the third, each on top of the last.",

@@ -415,6 +415,9 @@ describe("큐브 세기 in a room: who is there", () => {
 
     expect(host.holdsPlace(session, tokenOf(1))).toBe(true);
     expect(host.holdsPlace(session, "token-of-a-watcher")).toBe(false);
+    // whoever is ranked is done with a problem that goes on for the others: leaving it then costs them nothing (`quit.ts`)
+    const further = { ...session, state: { ...session.state, ranked: [{ player: 1, took: 1000 }] } };
+    expect([host.done?.(session, tokenOf(1)), host.done?.(further, tokenOf(1)), host.done?.(further, tokenOf(0)), host.done?.(further, "token-of-a-watcher")]).toEqual([false, true, false, false]);
   });
 });
 
@@ -478,9 +481,9 @@ describe("큐브 세기 in a room: what is sent and kept", () => {
 
 describe("큐브 세기 in a room: how long the host gives a problem", () => {
   it.each([
-    ["time-three", 90],
-    ["time-five", 150],
-    ["time-ten", 300],
+    ["time-three", 63],
+    ["time-five", 105],
+    ["time-ten", 210],
   ])("gives %s that many seconds: said to the players, and the game is over when they have gone and not before", (variant, seconds) => {
     const players = candidates(2);
     const presence = presenceOf(players);

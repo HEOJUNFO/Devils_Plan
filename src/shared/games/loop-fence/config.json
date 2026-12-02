@@ -3,8 +3,8 @@
   "minPlayers": 1,
   "maxPlayers": 6,
   "levels": [
-    { "id": "easy", "seconds": 1200 },
-    { "id": "normal", "seconds": 1200 },
-    { "id": "hard", "seconds": 1800 }
+    { "id": "easy", "seconds": 840 },
+    { "id": "normal", "seconds": 840 },
+    { "id": "hard", "seconds": 1260 }
   ]
 }

@@ -11,8 +11,8 @@ export const TILES = 49;
 export const MAGIC = 175;
 /** The 1 is on the board from the beginning, on the middle square of the top row. */
 export const FIXED = { tile: 1, cell: 3 };
-/** The show gave an hour; the site gives half (the user's decision, 2026-11-26). */
-export const SECONDS = 1800;
+/** The show gave an hour; the site gave half (the user's decision, 2026-11-26), and since 2026-12-02 seven tenths of that, to the second (the user's decision for every game): 21 minutes. */
+export const SECONDS = 1260;
 
 /**
  * The square the test was passed with: the wiki says it is the one the

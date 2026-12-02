@@ -47,8 +47,8 @@ const ko = {
     parts: [
       "두 사람이 가로세로 19줄 판에서 합니다. 한 사람은 흑돌, 한 사람은 백돌입니다. 라운드는 선택, 베팅, 착수의 순서로 진행됩니다.",
       [
-        "선택: 선택 플레이어가 45초 안에 판 위의 연속된 세 점을 고릅니다. 가로, 세로, 대각선 가운데 한 줄로 이어진 빈 점이어야 합니다. 1라운드의 선택 플레이어는 흑이고, 2라운드부터 번갈아 맡습니다.",
-        "베팅: 두 사람 모두 라운드마다 10포인트를 새로 받습니다. 45초 안에 세 점 각각에 걸 포인트를 정합니다. 점마다 1포인트 이상을 정수로 겁니다.",
+        "선택: 선택 플레이어가 31초 안에 판 위의 연속된 세 점을 고릅니다. 가로, 세로, 대각선 가운데 한 줄로 이어진 빈 점이어야 합니다. 1라운드의 선택 플레이어는 흑이고, 2라운드부터 번갈아 맡습니다.",
+        "베팅: 두 사람 모두 라운드마다 10포인트를 새로 받습니다. 31초 안에 세 점 각각에 걸 포인트를 정합니다. 점마다 1포인트 이상을 정수로 겁니다.",
         "착수: 점마다 포인트를 더 많이 건 사람의 돌이 놓입니다. 같은 포인트를 걸었으면 선택 플레이어가 아닌 사람의 돌이 놓입니다.",
         "이월: 베팅하고 남은 포인트의 절반이 다음 라운드로 넘어갑니다 (소수점 아래는 버립니다). 5포인트가 남으면 2포인트가 넘어가, 다음 라운드에는 12포인트를 씁니다.",
         "건 포인트와 남은 포인트는 상대에게 공개되지 않습니다.",
@@ -213,8 +213,8 @@ const en: typeof ko = {
     parts: [
       "For two players on a board of 19 lines by 19. One has the black stones and one the white. Each round goes through selection, betting and stone placement.",
       [
-        "Selection: the selector has 45 seconds to mark three consecutive points on the board. They must be empty and next to each other in one straight or diagonal line. Black is the selector in Round 1, and from Round 2 you take turns.",
-        "Betting: you each get ten new points every round. You have 45 seconds to allocate points to each of the three spots. You must bet at least one point on each spot, and bets are whole numbers.",
+        "Selection: the selector has 31 seconds to mark three consecutive points on the board. They must be empty and next to each other in one straight or diagonal line. Black is the selector in Round 1, and from Round 2 you take turns.",
+        "Betting: you each get ten new points every round. You have 31 seconds to allocate points to each of the three spots. You must bet at least one point on each spot, and bets are whole numbers.",
         "Stone placement: for each spot, the player who bet more points gets their stone placed there. If both bet the same number of points on a spot, the non-selector gets their stone on it.",
         "Carrying over: half the points you have left after betting, rounded down, carry over to the next round. With five left, two carry over, and you have 12 points in the next round.",
         "The number of points bet and the number of points remaining are not revealed to your opponent.",

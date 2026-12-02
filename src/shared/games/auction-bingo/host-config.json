@@ -1,8 +1,8 @@
 {
   "standSeconds": 180,
   "clocks": {
-    "quick": { "chooseSeconds": 23, "bidSeconds": 23 },
-    "talk": { "chooseSeconds": 60, "bidSeconds": 90 },
+    "quick": { "chooseSeconds": 16, "bidSeconds": 16 },
+    "talk": { "chooseSeconds": 42, "bidSeconds": 63 },
     "show": { "chooseSeconds": 900, "bidSeconds": 1200 }
   }
 }

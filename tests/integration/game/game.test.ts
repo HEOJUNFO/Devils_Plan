@@ -5,6 +5,7 @@ import hostConfig from "../../../src/shared/game/host-config.json";
 import rulesConfig from "../../../src/shared/game/rules-config.json";
 import tableSizes from "../../../src/shared/game/table-sizes.json";
 import type { ClientMessage } from "../../../src/shared/protocol";
+import quitConfig from "../../../src/shared/quit-config.json";
 import roomConfig from "../../../src/shared/room-config.json";
 import {
   advanceClock,
@@ -304,6 +305,29 @@ describe("GameRoom: playing a game", () => {
     expect(after.view.history[0]).toMatchObject({ type: "timeout", seat: games[acting].view.seat });
     expect(after.players[games[acting].view.seat!]).toMatchObject({ connected: false, left: true });
     closeAll(clients.filter((_, n) => n !== acting));
+  });
+
+  it("keeps a player who left a game the others are playing out of the room for the time out, having said what leaving costs", async () => {
+    const clients = await table("GAABQ", SMALLEST);
+    const games = await startGame(clients);
+    const acting = mover(games);
+    const watcher = clients[(acting + 1) % SMALLEST];
+    // said with the game, to everyone at the table: a page that leaves does not wait to be told
+    expect(games.map((game) => game.leaveCost)).toEqual(games.map(() => quitConfig.seconds));
+
+    clients[acting].send({ type: "leave" });
+    await watcher.gameWhere((game) => game.view.history.length === 1);
+    const early = await open("GAABQ", acting);
+    const refused = await early.nextOf("error");
+    advanceClock(quitConfig.seconds * 1000);
+    const later = await open("GAABQ", acting);
+
+    expect(refused.reason).toBe("left-early");
+    expect(refused.wait).toBeGreaterThan(0);
+    expect(refused.wait).toBeLessThanOrEqual(quitConfig.seconds);
+    // let in once it is over, to watch: the seat stays the room's
+    expect((await later.gameWhere()).view.seat).toBeNull();
+    closeAll([...clients.filter((_, n) => n !== acting), later]);
   });
 
   it("does not give a leaver's seat to whoever takes their slot", async () => {

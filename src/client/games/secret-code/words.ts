@@ -57,7 +57,7 @@ const ko = {
       [
         "방송에서는 네 사람이 3라운드를 했고, 끝까지 못 맞힌 한 사람이 탈락했습니다. 이 사이트에서는 맞힌 순서대로 순위가 정해지고, 못 맞힌 사람은 그 다음 순위를 함께 받습니다.",
         "라운드는 3번이고, 다섯 명 이상이면 사람 수보다 하나 적게 합니다. 아직 못 맞힌 사람이 한 명만 남으면 판이 끝납니다.",
-        "한 라운드는 4분입니다. 시간이 다 되거나 남은 사람이 모두 틀리면 아무도 통과하지 못한 채 코드가 공개됩니다. 방송에는 제한 시간이 나오지 않습니다.",
+        "한 라운드는 2분 48초입니다. 시간이 다 되거나 남은 사람이 모두 틀리면 아무도 통과하지 못한 채 코드가 공개됩니다. 방송에는 제한 시간이 나오지 않습니다.",
         "방송에서는 버저를 누른 뒤 10초 안에 답했습니다. 여기서는 네 장을 먼저 고르고 버저를 누릅니다.",
         "어느 카드가 무슨 색과 모양이었는지는 방송 화면에만 있어, 카드와 조건은 판마다 새로 만듭니다.",
       ],
@@ -214,7 +214,7 @@ const en: typeof ko = {
       [
         "In the show four players had three rounds, and the one who never answered right was eliminated. On this site players are ranked in the order they answer right, and those who never do share the place after them.",
         "There are 3 rounds, or one fewer than the players when there are five or six. The game ends as soon as only one player has yet to be right.",
-        "A round lasts 4 minutes. When time is up, or everyone still in has been wrong, the code is shown with nobody safe. The show gives no time limit.",
+        "A round lasts 2 minutes 48 seconds. When time is up, or everyone still in has been wrong, the code is shown with nobody safe. The show gives no time limit.",
         "In the show you pressed the buzzer and then had 10 seconds to answer. Here you pick the four cards first, then press the buzzer.",
         "Which card had which color and suit was only on the show's screen, so the cards and the conditions are made anew every game.",
       ],

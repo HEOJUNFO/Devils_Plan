@@ -15,9 +15,9 @@ export const SPOTS = 3;
 export const ROUND_POINTS = 10;
 export const MIN_BET = 1;
 
-/** The show gives 90 seconds to mark the spots and 90 to bet; the site gives half of each (the user's decision for every game, 2026-11-26). */
-export const SELECT_SECONDS = 45;
-export const BET_SECONDS = 45;
+/** The show gives 90 seconds to mark the spots and 90 to bet; the site gave half of each (the user's decision for every game, 2026-11-26), and since 2026-12-02 seven tenths of that, to the second (the user's decision for every game). */
+export const SELECT_SECONDS = 31;
+export const BET_SECONDS = 31;
 
 /**
  * The dealer's own example: with three, one and one bet of the first

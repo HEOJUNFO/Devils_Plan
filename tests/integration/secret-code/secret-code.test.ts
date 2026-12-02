@@ -58,7 +58,7 @@ describe("GameRoom: a room of 비밀 코드", () => {
       expect(game).toMatchObject({ room: "SCDAA", game: GAME, frozen: false });
       expect(game.view).toMatchObject({ phase: "round", you: n, players: [0, 1], round: 1, rounds: 3, code: null, passed: [], places: null, ended: null });
       expect(game.view.cards).toHaveLength(26);
-      expect(game.rules).toEqual({ codeLength: 4, roundSeconds: 240, showSeconds: 8 });
+      expect(game.rules).toEqual({ codeLength: 4, roundSeconds: 168, showSeconds: 8 });
     });
     expect(games[0].view.cards).toEqual(games[1].view.cards);
     expect(games[0].view.conditions).toEqual(games[1].view.conditions);

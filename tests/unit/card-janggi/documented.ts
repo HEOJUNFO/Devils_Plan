@@ -30,9 +30,9 @@ export const SECOND_CARDS = 4;
 /** Three rounds, and two wins take the game. */
 export const ROUNDS = 3;
 export const GOAL = 2;
-/** The show gives three minutes to lay the cards and 90 seconds to move; the site gives half of each (the user's decision, 2026-11-26). */
-export const ARRANGE_SECONDS = 90;
-export const MOVE_SECONDS = 45;
+/** The show gives three minutes to lay the cards and 90 seconds to move; the site gave half of each (the user's decision, 2026-11-26), and since 2026-12-02 seven tenths of that, to the second (the user's decision for every game). */
+export const ARRANGE_SECONDS = 63;
+export const MOVE_SECONDS = 31;
 
 /** The first two moves of the show's first round, both by the rat card (a capture of the broadcast). */
 export const SHOW_FIRST_MOVES: [from: string, to: string][] = [

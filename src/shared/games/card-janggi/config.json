@@ -18,10 +18,10 @@
   "secondCards": 4,
   "rounds": 3,
   "goal": 2,
-  "arrangeSeconds": 90,
-  "rearrangeSeconds": 90,
-  "moveSeconds": 45,
-  "proxySeconds": 20,
+  "arrangeSeconds": 63,
+  "rearrangeSeconds": 63,
+  "moveSeconds": 31,
+  "proxySeconds": 14,
   "showSeconds": 6,
   "maxMoves": 100
 }

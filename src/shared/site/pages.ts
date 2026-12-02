@@ -24,6 +24,7 @@ import directoryConfig from "../directory-config.json";
 import numbersConfig from "../numbers-config.json";
 import { GAMES, GAME_IDS, NEWEST_GAME_IDS, type GameId } from "../games";
 import { FALLBACK_LANG, LANGS, type Lang } from "../lang";
+import quitConfig from "../quit-config.json";
 import roomConfig from "../room-config.json";
 import { INVITED_GAME_KEY, LOBBY_GAME_PARAM, invitePath, invitePicture, newsPath, slugOf } from "./paths";
 import { NEWS, NEWS_WORDS } from "./news-words";
@@ -359,6 +360,7 @@ const PRIVACY_FACTS: PrivacyFacts = {
   faultsKept: directoryConfig.faults.keep,
   madeMinutes: Math.max(...directoryConfig.makeLimits.map((limit) => limit.windowSeconds)) / 60,
   seatMinutes: roomConfig.awaySlotSeconds / 60,
+  quitSeconds: quitConfig.seconds,
   weekDays: numbersConfig.weekDays,
 };
 

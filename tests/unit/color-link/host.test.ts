@@ -89,7 +89,7 @@ describe("what a room of 컬러 링크 sends", () => {
 
   it("has the numbers of the rules the screen checks pieces and paths by", () => {
     const { session, presence } = started(2);
-    expect(seen(session, "t0", presence, T0).rules).toEqual({ letters: "ABCDEFGHIJKLMN", fixed: "XY", minPath: 6, firstPieces: 1, turnPieces: 2, rounds: 5, goal: 3, placeSeconds: 90, chooseSeconds: 90, proveSeconds: 150 });
+    expect(seen(session, "t0", presence, T0).rules).toEqual({ letters: "ABCDEFGHIJKLMN", fixed: "XY", minPath: 6, firstPieces: 1, turnPieces: 2, rounds: 5, goal: 3, placeSeconds: 63, chooseSeconds: 63, proveSeconds: 105 });
   });
 
   it("refuses someone watching, what is no action, and what the rules refuse", () => {

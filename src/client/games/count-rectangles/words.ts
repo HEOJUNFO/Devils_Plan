@@ -15,7 +15,7 @@ const ko = {
     title: "네모 세기: 규칙",
     brief: {
       goal: "숫자를 더하면 타깃이 되는 네모가 몇 개인지 먼저 맞힙니다.",
-      play: "다 세었으면 버저를 누르고 5초 안에 개수를 답합니다.",
+      play: "다 세었으면 버저를 누르고 4초 안에 개수를 답합니다.",
       end: "두 번 맞히면 승리이고, 전체 팀의 절반이 승리하면 끝납니다.",
     },
     parts: [
@@ -23,11 +23,11 @@ const ko = {
       [
         "네모는 판 위의 칸으로 된 모든 직사각형입니다: 한 칸짜리부터. 판이 네모반듯하지 않을 수 있고, 칸이 없는 자리는 걸칠 수 없습니다.",
         "빈칸은 0으로 칩니다. 타깃이 0이면 빈칸만으로 된 네모도 셉니다.",
-        "다 세었으면 버저를 누르고 5초 안에 개수를 답합니다. 버저는 한 번에 한 사람만 누를 수 있습니다.",
+        "다 세었으면 버저를 누르고 4초 안에 개수를 답합니다. 버저는 한 번에 한 사람만 누를 수 있습니다.",
         "틀리거나 답하지 못하면 그 문제에서는 다시 답할 수 없습니다. 팀이면 팀 전체가 그렇습니다.",
         "두 번 맞히면 승리하고 이후 문제에서 빠집니다. 전체 팀의 절반이 승리하면 끝납니다.",
       ],
-      "시작 전에 세 명씩 팀을 맺을 수 있습니다 (세 명이 아닌 팀은 각자 혼자 합니다). 팀의 대표는 그 팀에서 가장 많이 맞힌 사람입니다 (같으면 먼저 맞힌 사람, 아무도 못 맞혔으면 팀을 먼저 고른 사람). 혼자 하는 사람도 한 팀으로 셉니다. 문제마다 제한 시간은 2분 30초입니다.",
+      "시작 전에 세 명씩 팀을 맺을 수 있습니다 (세 명이 아닌 팀은 각자 혼자 합니다). 팀의 대표는 그 팀에서 가장 많이 맞힌 사람입니다 (같으면 먼저 맞힌 사람, 아무도 못 맞혔으면 팀을 먼저 고른 사람). 혼자 하는 사람도 한 팀으로 셉니다. 문제마다 제한 시간은 1분 45초입니다.",
       "끝나면 선택 3으로 승점을 나눕니다. 모두 동시에 고르고, 한 번 고르면 바꿀 수 없습니다.",
       [
         "승리 팀 (팀의 다수결): 독식은 대표 5점·두 팀원 1점씩, 헌신은 대표 1점·두 팀원 3점씩.",
@@ -246,7 +246,7 @@ const en: typeof ko = {
     title: "Count the Rectangles: rules",
     brief: {
       goal: "Be first to say how many rectangles add up to the target.",
-      play: "Press the buzzer, then give your count within 5 seconds.",
+      play: "Press the buzzer, then give your count within 4 seconds.",
       end: "Two right answers win. Over when half the teams have won.",
     },
     parts: [
@@ -254,11 +254,11 @@ const en: typeof ko = {
       [
         "A rectangle is any rectangle made of cells of the board, from a single cell up. The board itself may not be a neat rectangle, and a rectangle cannot lie over a place with no cell.",
         "A blank cell counts as 0. When the target is 0, rectangles of blank cells alone count too.",
-        "When you have counted, press the buzzer and give the number within 5 seconds. Only one player holds the buzzer at a time.",
+        "When you have counted, press the buzzer and give the number within 4 seconds. Only one player holds the buzzer at a time.",
         "Answer wrong, or not at all, and you cannot answer that problem again. In a team, that goes for the whole team.",
         "Two right answers win, and a winner sits out the problems after. The game ends when half of all the teams have won.",
       ],
-      "Before the start, three players can form a team (a team of any other size plays as players alone). A team's leader is whoever of it answered right the most (if level, whoever was right first; if nobody was, whoever picked the team first). A player alone counts as a team too. Each problem has a limit of 2 minutes 30 seconds.",
+      "Before the start, three players can form a team (a team of any other size plays as players alone). A team's leader is whoever of it answered right the most (if level, whoever was right first; if nobody was, whoever picked the team first). A player alone counts as a team too. Each problem has a limit of 1 minute 45 seconds.",
       "At the end, Selection 3 shares out the points. Everyone picks at once, and a pick cannot be changed.",
       [
         "Winning team (by its majority): Monopolize gives the leader 5 and the two others 1 each; Sacrifice gives the leader 1 and the two others 3 each.",

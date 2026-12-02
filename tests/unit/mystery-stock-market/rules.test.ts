@@ -100,7 +100,7 @@ function shown(state: MarketState, player: number | null, stock: StockId) {
 describe("미스터리 거래소: the numbers of the game", () => {
   it("ships the show's numbers, with half its time: 24 rounds of two and a half minutes, 100,000 won, 10,000 a share and never under 100", () => {
     expect(isValidConfig(config)).toBe(true);
-    expect(config).toMatchObject({ rounds: 24, roundSeconds: 150, startCash: 100000, startPrice: 10000, floorPrice: 100 });
+    expect(config).toMatchObject({ rounds: 24, roundSeconds: 105, startCash: 100000, startPrice: 10000, floorPrice: 100 });
   });
 
   it("ships the show's numbers for what is opened, hidden and bought with a piece", () => {

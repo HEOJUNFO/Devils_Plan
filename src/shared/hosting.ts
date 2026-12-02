@@ -105,6 +105,14 @@ export interface GameHost<S, R extends string = string> {
   running(session: S): boolean;
   /** Whether the game holds a place for `token` that an absence should not cost them. */
   holdsPlace(session: S, token: string): boolean;
+  /**
+   * Whether the player holding `token` has nothing left to do in a game that
+   * is still being played: they have passed, or are ranked, and the game
+   * goes on for the others. Leaving then costs nothing, and is not what the
+   * others are left playing against (`quit.ts`). Only a game someone can be
+   * finished with before it is over has this.
+   */
+  done?(session: S, token: string): boolean;
   /** The moment the game next needs the clock, in ms since the epoch; `null` while it needs none. */
   deadline(session: S): number | null;
   /** Whether storing `next` in place of `current` would change nothing. */

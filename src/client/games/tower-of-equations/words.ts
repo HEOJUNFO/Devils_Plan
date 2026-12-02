@@ -55,12 +55,12 @@ const ko = {
         "한 번의 이동: 한 탑의 위쪽에서 원하는 개수만큼 블록을 집어 다른 자리로 옮깁니다. 옮기면서 위아래를 뒤집을 수 있고, 뒤집으면 집은 블록의 순서가 거꾸로 됩니다. 옮기지 않고 같은 자리에서 뒤집는 것도 1회의 이동입니다.",
         "탑은 하나만 맞으면 됩니다. 다른 탑은 어떤 모양이어도 됩니다.",
       ],
-      "문제가 공개되면 블록에 손대지 않고 머리로 이동 횟수를 셉니다. 2분 30초 안에 먼저 버저를 누른 사람이 5초 안에 이동 횟수를 선언합니다 (최초 제시). 그러면 다른 사람들에게 1분이 주어지고, 그 안에 더 적은 이동 횟수를 한 번씩 제시할 수 있습니다 (추가 제시).",
+      "문제가 공개되면 블록에 손대지 않고 머리로 이동 횟수를 셉니다. 1분 45초 안에 먼저 버저를 누른 사람이 4초 안에 이동 횟수를 선언합니다 (최초 제시). 그러면 다른 사람들에게 42초가 주어지고, 그 안에 더 적은 이동 횟수를 한 번씩 제시할 수 있습니다 (추가 제시).",
       [
-        "가장 적은 이동 횟수를 제시한 한 사람이 1분 안에, 제시한 횟수만큼만 실제로 옮깁니다. 횟수를 다 쓴 순간의 탑으로 성공과 실패를 가립니다. 포기하거나 시간이 끝나면 실패입니다.",
+        "가장 적은 이동 횟수를 제시한 한 사람이 42초 안에, 제시한 횟수만큼만 실제로 옮깁니다. 횟수를 다 쓴 순간의 탑으로 성공과 실패를 가립니다. 포기하거나 시간이 끝나면 실패입니다.",
         "최초 제시 플레이어가 도전하면 성공 +1점, 실패 -1점. 추가 제시 플레이어가 도전하면 성공 +2점, 실패 -2점. 도전자가 실패해도 다른 사람에게 기회가 넘어가지 않습니다.",
-        "버저를 누르고 5초 안에 선언하지 못하면 그 라운드에는 다시 선언할 수 없습니다. 감점은 없습니다.",
-        "2분 30초 동안 아무도 버저를 누르지 않으면 다음 라운드로 넘어갑니다.",
+        "버저를 누르고 4초 안에 선언하지 못하면 그 라운드에는 다시 선언할 수 없습니다. 감점은 없습니다.",
+        "1분 45초 동안 아무도 버저를 누르지 않으면 다음 라운드로 넘어갑니다.",
       ],
       "다음 라운드는 탑을 그대로 둔 채 새 타깃 넘버와 목표 층수로 시작합니다. 누군가 7점이 되면 판이 끝나고 점수순으로 순위를 가립니다.",
       [
@@ -246,12 +246,12 @@ const en: typeof ko = {
         "One move: take one block or more from the top of a tower to another position. You may flip them over on the way, which reverses their order. Flipping blocks over and putting them back in the same position is one move as well.",
         "One tower is enough. The other towers may be anything.",
       ],
-      "Once the problem is shown, count the moves in your head, without touching a block. Whoever presses the buzzer first within 2 minutes 30 seconds has 5 seconds to declare a number of moves (the first to declare). The others then have 1 minute in which each may declare fewer moves, once.",
+      "Once the problem is shown, count the moves in your head, without touching a block. Whoever presses the buzzer first within 1 minute 45 seconds has 4 seconds to declare a number of moves (the first to declare). The others then have 42 seconds in which each may declare fewer moves, once.",
       [
-        "Whoever declared the fewest moves has 1 minute to make exactly that many moves. Success or failure is judged on the towers as they stand once the moves are used up. Forfeiting or running out of time is a failure.",
+        "Whoever declared the fewest moves has 42 seconds to make exactly that many moves. Success or failure is judged on the towers as they stand once the moves are used up. Forfeiting or running out of time is a failure.",
         "If the first to declare is the challenger: +1 point for success, -1 for failure. If someone who declared fewer is: +2 for success, -2 for failure. When the challenger fails, nobody else gets a turn.",
-        "If you press the buzzer and declare nothing in 5 seconds, you cannot declare again that round. No points are lost.",
-        "If nobody presses the buzzer in 2 minutes 30 seconds, the next round begins.",
+        "If you press the buzzer and declare nothing in 4 seconds, you cannot declare again that round. No points are lost.",
+        "If nobody presses the buzzer in 1 minute 45 seconds, the next round begins.",
       ],
       "The next round begins with the towers as they are, and a new target number and target height. The game ends when someone reaches 7 points, and players are placed by their points.",
       [

@@ -70,6 +70,8 @@ export type RejectReason =
   | "code-taken"
   /** The connection was opened but never sent `join`. */
   | "join-timeout"
+  /** The player left a game that was being played here a moment ago, and is kept out for a while (`quit.ts`). */
+  | "left-early"
   | KeepRefusal;
 
 /**
@@ -118,8 +120,11 @@ export type ServerMessage =
    * before builds were said.
    */
   | ({ type: "lobby"; room: string; build?: string } & LobbyView)
-  /** The connection was refused; the server closes it right after. */
-  | { type: "error"; reason: RejectReason }
+  /**
+   * The connection was refused; the server closes it right after. `wait`
+   * comes with `left-early`: the seconds until the player may come in.
+   */
+  | { type: "error"; reason: RejectReason; wait?: number }
   /**
    * The game in the room as this player may see it, sent when a game starts,
    * on joining a room where one is being played, and after whatever changed
@@ -131,30 +136,33 @@ export type ServerMessage =
    * is in the message. `answer` is on the one sent to whoever made a move, in
    * answer to it: their page waits for that one, and is not to take what the
    * room sends meanwhile for another player's move as the answer to its own.
+   * `leaveCost` is the seconds this player would be kept out of rooms for if
+   * they left the room now (`quit.ts`): there while leaving costs anything,
+   * which is while they play a game that someone else who is connected plays.
    */
-  | ({ type: "game"; room: string; answer?: true; game: "russian-roulette" } & GameSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "count-rectangles" } & RectSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "lay-the-grass" } & GrassSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "count-cubes" } & CubesSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "memory-poker" } & PokerSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "under-thirteen" } & UnderSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "mystery-stock-market" } & MarketSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "piggy-bank" } & PiggySnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "gem-black-market" } & GemSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "auction-bingo" } & BingoSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "wall-go-2" } & WallSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "gradation" } & GradSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "equation-traffic-light" } & EqSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "hit-stay" } & HitSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "flags-around-the-world" } & FlagsSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "hidden-word" } & HiddenSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "tower-of-equations" } & TowerSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "point-gomoku" } & OmokSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "color-link" } & LinkSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "card-janggi" } & JanggiSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "divine-test" } & DivineSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "loop-fence" } & FenceSnapshot)
-  | ({ type: "game"; room: string; answer?: true; game: "secret-code" } & CodeSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "russian-roulette" } & GameSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "count-rectangles" } & RectSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "lay-the-grass" } & GrassSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "count-cubes" } & CubesSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "memory-poker" } & PokerSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "under-thirteen" } & UnderSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "mystery-stock-market" } & MarketSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "piggy-bank" } & PiggySnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "gem-black-market" } & GemSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "auction-bingo" } & BingoSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "wall-go-2" } & WallSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "gradation" } & GradSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "equation-traffic-light" } & EqSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "hit-stay" } & HitSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "flags-around-the-world" } & FlagsSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "hidden-word" } & HiddenSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "tower-of-equations" } & TowerSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "point-gomoku" } & OmokSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "color-link" } & LinkSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "card-janggi" } & JanggiSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "divine-test" } & DivineSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "loop-fence" } & FenceSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "secret-code" } & CodeSnapshot)
   /** Something asked of the room was not accepted. Nothing changed; the connection stays open. */
   | { type: "refused"; reason: Refusal }
   /**

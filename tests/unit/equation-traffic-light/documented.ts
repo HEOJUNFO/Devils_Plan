@@ -5,10 +5,10 @@
  * clues to these.
  */
 
-/** A nine-cell equation. The show gives five minutes to create it and five for each answer; the site gives half of each (the user's decision, 2026-11-26). */
+/** A nine-cell equation. The show gives five minutes to create it and five for each answer; the site gave half of each (the user's decision, 2026-11-26), and since 2026-12-02 seven tenths of that, to the second (the user's decision for every game). */
 export const CELLS = 9;
-export const CREATE_SECONDS = 150;
-export const GUESS_SECONDS = 150;
+export const CREATE_SECONDS = 105;
+export const GUESS_SECONDS = 105;
 
 /** The numbers zero through nine and the symbols for addition, subtraction, multiplication, division, equals and exponent. */
 export const SYMBOLS = "0123456789+-×÷=^";

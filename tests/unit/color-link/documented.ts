@@ -17,10 +17,10 @@ export const TURN_PIECES = 2;
 /** Five rounds, and the first to three points wins. */
 export const ROUNDS = 5;
 export const GOAL = 3;
-/** The show gives three minutes to place, three to choose who goes first and five to prove; the site gives half of each (the user's decision, 2026-11-26). */
-export const PLACE_SECONDS = 90;
-export const CHOOSE_SECONDS = 90;
-export const PROVE_SECONDS = 150;
+/** The show gives three minutes to place, three to choose who goes first and five to prove; the site gave half of each (the user's decision, 2026-11-26), and since 2026-12-02 seven tenths of that, to the second (the user's decision for every game). */
+export const PLACE_SECONDS = 63;
+export const CHOOSE_SECONDS = 63;
+export const PROVE_SECONDS = 105;
 
 /** The board of the show's first round, with its two X and its two Y (a capture of the broadcast). */
 export const SHOW_BOARD_1 = [".........", ".X....Y..", ".........", ".Y.......", ".........", ".........", "..X......", ".........", "........."];

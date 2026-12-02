@@ -116,7 +116,7 @@ describe("what a room of 울타리 치기 sends", () => {
       expect(JSON.stringify(sent)).not.toContain("boards");
       expect(JSON.stringify(sent)).not.toContain(puzzles[session.state.puzzle].fence);
     }
-    expect(seen(session, "t0", begun.presence, T0 + 1000).rules).toEqual({ seconds: 1200, lockSeconds: 15 });
+    expect(seen(session, "t0", begun.presence, T0 + 1000).rules).toEqual({ seconds: 840, lockSeconds: 15 });
     expect(seen(session, "t0", begun.presence, T0 + 1000).players[2]).toEqual({ id: 2, nick: "P2", bot: false, connected: true, left: false });
   });
 
@@ -249,6 +249,9 @@ describe("a room of 울타리 치기 whose players come and go", () => {
     const { session } = started(2);
     expect(fenceHost.holdsPlace(session, "t1")).toBe(true);
     expect(fenceHost.holdsPlace(session, "t5")).toBe(false);
+    // whoever has passed is done with a game that goes on for the others: leaving it then costs them nothing (`quit.ts`)
+    const further = { ...session, state: { ...session.state, passed: [1] } };
+    expect([fenceHost.done?.(session, "t1"), fenceHost.done?.(further, "t1"), fenceHost.done?.(further, "t0"), fenceHost.done?.(further, "t5")]).toEqual([false, true, false, false]);
     expect(fenceHost.usable(JSON.parse(JSON.stringify(session)))).toBe(true);
     expect(fenceHost.usable({ ...session, version: 0 })).toBe(false);
     expect(fenceHost.usable({ ...session, state: { ...session.state, puzzle: 999 } })).toBe(false);

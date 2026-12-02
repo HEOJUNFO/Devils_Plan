@@ -17,13 +17,15 @@ export const MORE_POINTS = 2;
 
 /**
  * The show gives five minutes for the buzzer, ten seconds to declare, two
- * minutes to declare fewer and two minutes to make the moves; the site gives
- * half of each (the user's decision for every game, 2026-11-26).
+ * minutes to declare fewer and two minutes to make the moves; the site gave
+ * half of each (the user's decision for every game, 2026-11-26), and since
+ * 2026-12-02 seven tenths of that, to the second (the user's decision for
+ * every game).
  */
-export const THINK_SECONDS = 150;
-export const SAY_SECONDS = 5;
-export const MORE_SECONDS = 60;
-export const MOVE_SECONDS = 60;
+export const THINK_SECONDS = 105;
+export const SAY_SECONDS = 4;
+export const MORE_SECONDS = 42;
+export const MOVE_SECONDS = 42;
 
 /** The towers the show's game began with: the fourth position empty. */
 export const SHOW_START = [

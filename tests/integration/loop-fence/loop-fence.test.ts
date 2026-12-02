@@ -60,7 +60,7 @@ describe("GameRoom: a room of 울타리 치기", () => {
       expect(game.view.puzzle).toMatchObject({ width: 7, height: 7 });
       expect(game.view.marks).toHaveLength(112);
       expect(game.view.marks.every((mark) => mark === 0)).toBe(true);
-      expect(game.rules).toEqual({ seconds: 1200, lockSeconds: 15 });
+      expect(game.rules).toEqual({ seconds: 840, lockSeconds: 15 });
     });
     expect(games[0].view.puzzle).toEqual(games[1].view.puzzle);
     const answer = answerOf(games[0]);
@@ -98,7 +98,7 @@ describe("GameRoom: a room of 울타리 치기", () => {
     closeAll(clients);
   });
 
-  it("is over when the room's clock says the twenty minutes are up, with nobody ahead of anybody", async () => {
+  it("is over when the room's clock says the fourteen minutes are up, with nobody ahead of anybody", async () => {
     const stub = env.GameRoom.getByName("LFNAB");
     const clients = await players("LFNAB", 2);
     await startGame(clients);

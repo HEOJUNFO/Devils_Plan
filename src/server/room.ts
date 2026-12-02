@@ -70,6 +70,8 @@ import knockoutConfig from "../shared/knockout-config.json";
 import { holdsMeet } from "../shared/meet";
 import { outsOf } from "../shared/knockout";
 import ledgerConfig from "../shared/ledger-config.json";
+import { quitCost, quitWait, withQuit, type QuitConfig } from "../shared/quit";
+import quitConfigJson from "../shared/quit-config.json";
 import { resultOf } from "../shared/tops";
 import topsConfig from "../shared/tops-config.json";
 import { gainsOf } from "../shared/ledger";
@@ -84,6 +86,7 @@ const config: RoomConfig = roomConfig;
 const chatConfig: ChatConfig = chatConfigJson;
 const flagConfig: FlagConfig = chatConfigJson.flag;
 const maskConfig: MaskConfig = maskConfigJson;
+const quitConfig: QuitConfig = quitConfigJson;
 const voiceConfig: VoiceConfig = voiceConfigJson;
 const appointmentConfig: AppointmentConfig = appointmentConfigJson;
 /** What the log calls the directory's count of rooms made by each address. */
@@ -656,6 +659,10 @@ export class GameRoom extends Server<Env> {
     }
 
     const now = Date.now();
+    // Whoever left a game that was being played here is kept out for a while (`quit.ts`). Not from a room made
+    // anew just now, which remembers nobody.
+    const wait = quitWait(lobby.quits, request.token, now);
+    if (wait > 0 && !findPlayer(lobby, request.token)) return this.reject(connection, "left-early", wait);
     // a name is read by whoever comes into the room, and on the list by everyone: the words covered there are covered in it
     const joining = { token: request.token, nick: maskLine(request.nick, maskConfig) };
     let result = joinLobby(lobby, joining, config);
@@ -700,7 +707,11 @@ export class GameRoom extends Server<Env> {
     // The same player may have the room open in several tabs: all of them end here.
     const theirs = this.members().filter(([, seat]) => seat.slot === slot);
     const hadVoice = theirs.some(([, seat]) => seat.voice !== undefined);
-    const next = leaveLobby(lobby, player.token);
+    // Leaving a game the others are still playing costs a time out (`quit.ts`): reckoned before the seat is given
+    // up, as the page that asked was told it (with its game: `broadcastGame`), and noted with the lobby that no longer has them.
+    const cost = this.leaveCost(player.token);
+    const gone = leaveLobby(lobby, player.token);
+    const next = cost > 0 ? { ...gone, quits: withQuit(gone.quits, player.token, Date.now(), quitConfig) } : gone;
     const emptied = next.players.length === 0;
     // the room goes with its last player, and a game still on with it (`forget`, which no longer knows the game)
     if (emptied && this.playing()) this.sayGone(lobby);
@@ -1545,6 +1556,20 @@ export class GameRoom extends Server<Env> {
     return { connected, seated };
   }
 
+  /**
+   * How many seconds leaving the room now would keep the player holding
+   * `token` out for: the time out while they play a game here that someone
+   * else who is connected plays too, 0 otherwise (`quitCost`).
+   */
+  private leaveCost(token: string, presence: Presence = this.presence()): number {
+    const session = this.session;
+    if (session === null || this.lobby === null) return 0;
+    const host = this.host();
+    // (someone who has passed or is ranked while the game goes on for the others is done with it: `done`)
+    const game = { running: host.running(session), holds: (each: string) => host.holdsPlace(session, each) && host.done?.(session, each) !== true };
+    return quitCost(game, presence.connected, token, quitConfig);
+  }
+
   /** Sends every seated connection its own view of the lobby. */
   private broadcastLobby(): void {
     const lobby = this.lobby;
@@ -1581,6 +1606,13 @@ export class GameRoom extends Server<Env> {
    * A connection whose page reads parts is sent what has changed since it
    * was last sent the game, where that is shorter than the game whole: a
    * player being done with a round is one mark in a table of sixteen.
+   *
+   * With the game goes what leaving the room now would cost this player
+   * (`leaveCost`, where it is anything: `quit.ts`), so that their page can
+   * say so before the way out is pressed a second time and keep itself out of
+   * other rooms afterwards: a page that leaves closes its connection without
+   * waiting to be told. It changes as the others at the table come, drop or
+   * leave, and is sent again when it does.
    */
   private broadcastGame(always: Connection<ConnectionState> | null = null): void {
     const lobby = this.lobby;
@@ -1593,13 +1625,14 @@ export class GameRoom extends Server<Env> {
     for (const [member, seat] of this.members()) {
       // The view as of a moment before every deadline tells what this player may see apart from what
       // any other moment's would: the clocks in it stand at their deadlines, not at how long they have left.
-      const sight = JSON.stringify(host.view(session, seat.token, presence, TIME_OF_SIGHT));
+      const cost = this.leaveCost(seat.token, presence);
+      const sight = `${JSON.stringify(host.view(session, seat.token, presence, TIME_OF_SIGHT))}${cost > 0 ? cost : ""}`;
       if (member !== always && this.sights.get(member.id) === sight) continue;
       this.sights.set(member.id, sight);
       // which game it is comes first; the rest is what that game's host says this player may see
       // to whoever made the move it is marked as the answer to it: their page is waiting for that, among whatever else is sent
       const answer: { answer?: true } = member === always ? { answer: true } : {};
-      const whole = { type: "game", room: this.name, game, ...host.view(session, seat.token, presence, now) };
+      const whole = { type: "game", room: this.name, game, ...host.view(session, seat.token, presence, now), ...(cost > 0 ? { leaveCost: cost } : {}) };
       const text = JSON.stringify({ ...whole, ...answer });
       if (!seat.parts) {
         member.send(text);
@@ -1622,8 +1655,8 @@ export class GameRoom extends Server<Env> {
     connection.close(code, reason);
   }
 
-  private reject(connection: Connection<ConnectionState>, reason: RejectReason): void {
-    const message: ServerMessage = { type: "error", reason };
+  private reject(connection: Connection<ConnectionState>, reason: RejectReason, wait?: number): void {
+    const message: ServerMessage = { type: "error", reason, ...(wait === undefined ? {} : { wait }) };
     connection.send(JSON.stringify(message));
     this.end(connection, CLOSE_REJECTED, reason);
   }

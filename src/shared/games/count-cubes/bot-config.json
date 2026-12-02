@@ -1,6 +1,6 @@
 {
-  "answerAfterSeconds": 45,
-  "spreadSeconds": 15,
+  "answerAfterSeconds": 32,
+  "spreadSeconds": 11,
   "againSeconds": 10,
   "rightPercent": 60
 }

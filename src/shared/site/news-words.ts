@@ -59,6 +59,19 @@ const CODE = name("secret-code");
 /** The days, newest first. */
 export const NEWS: NewsDay[] = [
   {
+    date: "2026-12-02",
+    lines: [
+      {
+        ko: "모든 게임의 제한 시간이 70%로 줄었습니다. 차례 시간은 방장이 무제한·21초·42초 가운데 고르고, 게임마다 정해진 시간(답하기, 고르기, 한 라운드)도 그만큼 짧아졌습니다. 외우는 시간, 결과를 보여 주는 시간, 틀렸을 때 쉬는 시간은 그대로입니다.",
+        en: "Every game's time limits are 70% of what they were. The host picks a turn of no limit, 21 or 42 seconds, and each game's own clocks (to answer, to choose, a round) are shorter by as much. The time to memorise, the time results stay up and the time out after a wrong answer are as before.",
+      },
+      {
+        ko: "다른 사람이 아직 하고 있는 게임에서 나가면 1분 동안 어느 방에도 들어가거나 방을 만들 수 없습니다. 나가기 버튼이 두 번째 누름 전에 알려 줍니다. 연결이 끊긴 것, 대기실이나 끝난 게임에서 나가는 것, 혼자 하거나 먼저 통과한 뒤에 나가는 것, 관전하다 나가는 것은 해당하지 않습니다.",
+        en: "Leaving a game that others are still playing now keeps you out of every room, and from making one, for one minute. The Leave button says so before its second press. A dropped connection does not count, nor does leaving a waiting room or a finished game, leaving a game you play alone or have already passed, or leaving while you only watch.",
+      },
+    ],
+  },
+  {
     date: "2026-12-01",
     lines: [
       {

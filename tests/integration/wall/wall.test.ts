@@ -82,8 +82,8 @@ describe("GameRoom: a room of 벽바둑Ⅱ", () => {
   it("goes on by the room's own clock in a room with a limit on a turn: the room places the counter of a player who does not", async () => {
     const stub = env.GameRoom.getByName("WGAAB");
     const clients = await players("WGAAB", 2);
-    clients[0].send({ type: "clock", seconds: 60 });
-    await clients[1].lobbyWhere((lobby) => lobby.turnSeconds === 60);
+    clients[0].send({ type: "clock", seconds: 42 });
+    await clients[1].lobbyWhere((lobby) => lobby.turnSeconds === 42);
     const games = await startGame(clients);
     const [first, second] = games[0].view.order;
 
@@ -94,7 +94,7 @@ describe("GameRoom: a room of 벽바둑Ⅱ", () => {
       expect(game.view.turn).toBe(second);
       expect(game.view.counters[4]).toMatchObject({ player: first, kind: "square" });
       expect(game.view.history.at(-1)).toMatchObject({ type: "placed", player: first, forced: true });
-      expect(game.view.turnSeconds).toBe(60);
+      expect(game.view.turnSeconds).toBe(42);
     }
     closeAll(clients);
   });

@@ -49,17 +49,17 @@ const ko = {
     parts: [
       "두 사람이 합니다. 말은 14가지 색이 두 개씩, 모두 28개이고 색마다 A부터 N까지의 글자가 적혀 있습니다. 판은 라운드마다 다르고, 검은 말 X 두 개와 흰 말 Y 두 개가 미리 놓여 있는 판도 있습니다.",
       [
-        "선공이 먼저 말 1개를 놓고, 그 뒤로는 번갈아 서로 다른 색의 말을 2개씩 놓습니다. 한 차례는 1분 30초입니다.",
+        "선공이 먼저 말 1개를 놓고, 그 뒤로는 번갈아 서로 다른 색의 말을 2개씩 놓습니다. 한 차례는 1분 3초입니다.",
         "같은 색의 두 말은 길로 이어져야 합니다. 길은 가로세로로만 가고, 두 말이 놓인 칸까지 세어 6칸 이상이어야 합니다.",
         "길끼리는 겹치거나 엇갈릴 수 없고, 다른 말이 놓인 칸을 지날 수 없습니다. 미리 놓인 X와 Y도 각각 이어져야 합니다.",
         "짝이 아직 없는 말은 나중에 짝을 놓아 이을 수 있는 자리에 있어야 합니다. 놓을 때는 아무도 이를 확인하지 않습니다.",
       ],
       "자기 차례에 말을 놓는 대신 연결 불가를 선언할 수 있습니다. 판 위의 말들을 규칙대로 모두 이을 수 없다는 선언입니다.",
       [
-        "선언이 나오면 마지막에 말을 놓은 사람이 2분 30초 안에 증명합니다. 짝이 없는 말마다 짝을 놓고, 모든 짝을 길로 잇습니다.",
+        "선언이 나오면 마지막에 말을 놓은 사람이 1분 45초 안에 증명합니다. 짝이 없는 말마다 짝을 놓고, 모든 짝을 길로 잇습니다.",
         "증명에 성공하면 증명한 사람이 1점, 실패하거나 포기하면 선언한 사람이 1점을 얻습니다.",
         "5라운드 가운데 3점을 먼저 얻은 사람이 이깁니다.",
-        "1라운드의 선공은 방이 무작위로 정합니다. 2라운드부터는 앞 라운드에서 진 사람이 1분 30초 안에 선공과 후공 가운데 고릅니다.",
+        "1라운드의 선공은 방이 무작위로 정합니다. 2라운드부터는 앞 라운드에서 진 사람이 1분 3초 안에 선공과 후공 가운데 고릅니다.",
       ],
       [
         "이 사이트에서는 틀린 증명을 내면 받아들여지지 않을 뿐이고, 남은 시간 안에 고쳐 다시 낼 수 있습니다.",
@@ -237,17 +237,17 @@ const en: typeof ko = {
     parts: [
       "For two players. There are 28 pieces: two each of 14 colors, lettered A to N. The board is different every round, and some boards come with two black pieces, X, and two white pieces, Y, already on them.",
       [
-        "The first player places one piece. After that you take turns placing two pieces of different colors. A turn is 1 minute 30 seconds.",
+        "The first player places one piece. After that you take turns placing two pieces of different colors. A turn is 1 minute 3 seconds.",
         "The two pieces of a color must be connected by a path. A path runs up, down, left and right only, and must be at least 6 spaces long, counting the spaces of its two pieces.",
         "Paths cannot overlap or cross, and cannot pass through a space with another piece on it. The X pair and the Y pair on a board must be connected too.",
         "A piece with no matching piece yet must be where a matching piece could still be placed and linked. Nobody checks this while pieces are placed.",
       ],
       "On your turn, instead of placing pieces, you may declare impossibility: that the pieces on the board cannot all be connected by the rules.",
       [
-        "The player who placed last then has 2 minutes 30 seconds to prove the connections: place the matching piece of every unpaired piece, and link every pair with a path.",
+        "The player who placed last then has 1 minute 45 seconds to prove the connections: place the matching piece of every unpaired piece, and link every pair with a path.",
         "If the proof succeeds, the prover gets a point. If it fails or is forfeited, the declarer gets the point.",
         "There are five rounds, and the first to 3 points wins.",
-        "The room draws who goes first in Round 1. From Round 2, the loser of the previous round has 1 minute 30 seconds to choose to go first or second.",
+        "The room draws who goes first in Round 1. From Round 2, the loser of the previous round has 1 minute 3 seconds to choose to go first or second.",
       ],
       [
         "On this site a wrong proof is simply not accepted, and can be corrected and sent again in the time that is left.",

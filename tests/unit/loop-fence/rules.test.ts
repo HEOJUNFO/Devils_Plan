@@ -111,8 +111,9 @@ describe("starting 울타리 치기", () => {
         expect(viewFor(state, null, config).level).toBe(level.id);
       }
     }
-    // twenty minutes for a board of seven squares by seven, thirty for one of ten by ten
-    expect(config.levels.map((level) => level.seconds)).toEqual([1200, 1200, 1800]);
+    // fourteen minutes for a board of seven squares by seven, twenty-one for one of ten by ten: seven tenths of the
+    // twenty and thirty they had (the user's decision for every game, 2026-12-02)
+    expect(config.levels.map((level) => level.seconds)).toEqual([840, 840, 1260]);
   });
 
   it("plays at the first level where none is asked for, or one the game has not", () => {

@@ -8,6 +8,7 @@ import { STOCKS, type StockId } from "../../../src/shared/games/mystery-stock-ma
 import { drawRulesWith, type Rulebook } from "../../../src/shared/games/mystery-stock-market/rulebook";
 import type { MarketMove } from "../../../src/shared/games/mystery-stock-market/rules";
 import { CHANCE_WORDS } from "../../../src/shared/hosting";
+import quitConfig from "../../../src/shared/quit-config.json";
 import { advanceClock, closeAll, join, scheduledAlarm, type MarketMessage, type TestClient } from "../support";
 
 const GAME = "mystery-stock-market" as const;
@@ -474,6 +475,8 @@ describe("GameRoom: the rules a room of 미스터리 거래소 plays by", () => 
     await clients[0].marketWhere((game) => game.view.phase === "ended");
 
     await evictDurableObject(stub);
+    // whoever left a game the other was playing is let back in once the time out is over (`quit.ts`)
+    advanceClock(quitConfig.seconds * 1000);
     const back = await open("MSAAU", 1);
     const lobby = await back.lobbyWhere((seen) => seen.players.length === 2);
     clients[0].send({ type: "start", bots: false });

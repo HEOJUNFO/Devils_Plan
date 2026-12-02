@@ -33,7 +33,7 @@ const ko = {
     brief: {
       goal: "1부터 49까지의 타일로 7×7 마방진을 먼저 완성하면 승리.",
       play: "가로, 세로, 대각선의 합이 모두 175가 되도록 타일을 판에 놓습니다.",
-      end: "올바르게 다 놓는 순간 통과. 한 사람만 남거나 30분이 지나면 끝납니다.",
+      end: "올바르게 다 놓는 순간 통과. 한 사람만 남거나 21분이 지나면 끝납니다.",
     },
     parts: [
       "두 명에서 여섯 명이 각자 자기 판에서 합니다. 판은 가로 7칸, 세로 7칸이고, 1부터 49까지의 숫자 타일이 하나씩 있습니다. 1은 맨 윗줄 가운데 칸에 놓여 있고 옮길 수 없습니다.",
@@ -43,9 +43,9 @@ const ko = {
         "놓은 타일은 몇 번이든 옮기거나 뺄 수 있습니다. 타일이 있는 칸에 다른 타일을 옮기면 둘이 자리를 바꿉니다.",
         "답은 하나가 아닙니다. 줄의 합이 모두 맞으면 어떤 배치든 통과합니다.",
       ],
-      "방송에서는 유배지에서 한 사람이 1시간 안에 푸는 시험이었고, 통과하지 못하면 탈락이었습니다. 이 사이트에서는 한 방의 모두가 같은 30분 동안 각자 풀고, 먼저 통과한 순서대로 순위가 정해집니다.",
+      "방송에서는 유배지에서 한 사람이 1시간 안에 푸는 시험이었고, 통과하지 못하면 탈락이었습니다. 이 사이트에서는 한 방의 모두가 같은 21분 동안 각자 풀고, 먼저 통과한 순서대로 순위가 정해집니다.",
       [
-        "아직 풀고 있는 사람이 한 명만 남으면 판이 끝납니다 (두 명이면 한 사람이 통과하는 순간). 30분이 지나도 끝나며, 통과하지 못한 사람은 통과한 사람 다음 순위를 함께 받습니다.",
+        "아직 풀고 있는 사람이 한 명만 남으면 판이 끝납니다 (두 명이면 한 사람이 통과하는 순간). 21분이 지나도 끝나며, 통과하지 못한 사람은 통과한 사람 다음 순위를 함께 받습니다.",
         "다른 사람의 판은 보이지 않습니다. 놓은 타일의 수와 합이 맞은 줄의 수만 보입니다.",
         "판 옆과 아래에 각 줄의 합이 나옵니다. 방송의 판에는 없던 도움입니다.",
         "타일의 숫자는 방송의 유배지 글자 대신 보통 숫자로 적었습니다.",
@@ -169,7 +169,7 @@ const en: typeof ko = {
     brief: {
       goal: "Be the first to complete a 7 by 7 magic square with the tiles 1 to 49.",
       play: "Place the tiles so every row, column and diagonal adds up to 175.",
-      end: "You pass the moment the board is right. It ends when one player is left, or after 30 minutes.",
+      end: "You pass the moment the board is right. It ends when one player is left, or after 21 minutes.",
     },
     parts: [
       "For two to six players, each on a board of their own. The board is 7 squares by 7, and there is one number tile for each number from 1 to 49. The 1 is on the middle square of the top row and cannot be moved.",
@@ -179,9 +179,9 @@ const en: typeof ko = {
         "A tile on the board can be moved or taken back as often as you like. Moving a tile onto a square that has one makes the two change places.",
         "There is more than one answer. Any arrangement whose lines all add up passes.",
       ],
-      "In the show this was a test one player took alone in the place of exile, with one hour, and failing it meant elimination. On this site everyone in the room has the same 30 minutes, each on their own board, and players are ranked in the order they pass.",
+      "In the show this was a test one player took alone in the place of exile, with one hour, and failing it meant elimination. On this site everyone in the room has the same 21 minutes, each on their own board, and players are ranked in the order they pass.",
       [
-        "The game ends when only one player is still working (with two players, the moment one passes). It also ends after 30 minutes; those who have not passed share the place after those who have.",
+        "The game ends when only one player is still working (with two players, the moment one passes). It also ends after 21 minutes; those who have not passed share the place after those who have.",
         "You do not see anyone else's board, only how many tiles they have placed and how many of their lines are right.",
         "The sum of each line is shown beside and under the board. The show's board had no such help.",
         "The tiles carry plain numbers in place of the show's script of the place of exile.",
