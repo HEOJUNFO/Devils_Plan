@@ -126,6 +126,8 @@ const ko = {
     noClues: "답안을 내지 못해 이번 턴의 힌트가 없습니다",
     again: "둘 다 맞혔습니다 · 새 수식으로 다시 합니다",
   },
+  /** Over the boards of a game both solved, while the next one's equations are created: 168 pixels. */
+  tied: (turn: number) => `둘 다 ${turn}턴에 정답 · 무승부`,
   /** Over the boards while the game stands still; `seconds` until it is given up, where that is known. */
   waitingBack: (seconds: number | null) => (seconds === null ? "돌아오길 기다리는 중" : `돌아오길 기다리는 중 · ${seconds}초`),
   /** The line at the top of the bar, 468 pixels. */
@@ -284,6 +286,8 @@ const en: typeof ko = {
     noClues: "No answer from you: no clues this turn",
     again: "Both guessed correctly · play again from new equations",
   },
+  // (the turn is the last row's number; there is no room for it in English)
+  tied: () => "Both correct · a tie",
   waitingBack: (seconds) => (seconds === null ? "Waiting for the players" : `Waiting for the players · ${seconds} s`),
   standing: {
     offline: "Connection lost. Reconnecting",

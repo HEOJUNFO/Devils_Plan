@@ -66,6 +66,14 @@ export const NEWS: NewsDay[] = [
         en: `From a room's waiting room you can now see how the lobby stands. "Lobby 2 · 1 other room", at the end of the line under the screen, is how many people are looking at the list of rooms and how many other rooms are open; press it for a line on each of those rooms (whose it is, which game, how many are in it, whether it is waiting). Press a line to pick that room, then "Move", to leave your room and go into it; with nothing picked it is only a look, and you stay where you are. People in a waiting room are not counted among those in the lobby.`,
       },
       {
+        ko: `${FENCE.ko}: 같은 문제가 자꾸 나온다는 글을 받고 고쳤습니다. 문제를 난이도마다 마흔여덟 개에서 백마흔네 개로 늘렸고, 같은 방에서 이어서 하면 그 방이 이미 한 문제는 그 난이도의 문제를 모두 할 때까지 다시 나오지 않습니다. 방을 새로 만들면 그 방은 처음부터 셉니다.`,
+        en: `${FENCE.en}: fixed after a player wrote that the same puzzle kept coming up. Each level now has 144 puzzles, up from forty-eight, and a room that plays on is not given a puzzle it has already played until it has been through every one of that level. A new room starts counting afresh.`,
+      },
+      {
+        ko: `${EQ.ko}: 같은 턴에 둘 다 맞혀 새 수식으로 다시 할 때, 방금 끝난 판의 답안과 두 사람의 수식이 수식을 만드는 동안 판에 남고 그 위에 「둘 다 2턴에 정답 · 무승부」라고 적힙니다. 전에는 둘 다 맞힌 순간 판이 지워져 왜 다시 하는지 알기 어려웠습니다. 규칙은 그대로입니다. 플레이어의 글을 받고 고쳤습니다.`,
+        en: `${EQ.en}: when both players solve it on the same turn and play again from new equations, the answers of the game just finished and both equations now stay on the boards while the new equations are created, under the words "Both correct · a tie". Before, the boards were cleared the moment both were right, and it was hard to tell why the game had started over. The rules are as they were. Fixed after a player wrote in.`,
+      },
+      {
         ko: `${FENCE.ko}: 판이 진행 중일 때 들어온 사람과 관전하는 사람도 기다리는 동안 같은 문제를 그려 볼 수 있습니다. 버저로 확인도 됩니다. 순위와 기록에는 들지 않고 다른 사람에게는 보이지 않으며, 그린 것은 그 화면에만 있어 페이지를 새로 고치면 지워집니다. 플레이어의 글을 받고 넣었습니다.`,
         en: `${FENCE.en}: someone who comes in while a game is on, or who is watching, can now draw the same puzzle while they wait, and have it checked with the buzzer. It is not ranked and not counted in a record, and nobody else sees it; what is drawn is on that screen only, so loading the page again clears it. Added after a player wrote in.`,
       },

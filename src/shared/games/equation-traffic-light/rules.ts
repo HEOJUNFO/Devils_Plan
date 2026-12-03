@@ -237,6 +237,17 @@ export interface Row {
   answers: AnswerLine[];
 }
 
+/**
+ * A game of equations both solved on the same turn: its turns and its two
+ * equations. Neither equation is asked for again, so both are everyone's.
+ */
+export interface TiedGame {
+  /** Which game of equations it was, from 1. */
+  round: number;
+  rows: Row[];
+  secrets: { player: number; equation: string }[];
+}
+
 /** Something that happened, as everyone is told it. */
 export type EqEvent =
   | { type: "round"; round: number }
@@ -268,6 +279,8 @@ export interface EqState {
   answers: { player: number; cells: string }[];
   /** The turns that have been shown, the latest of them. */
   rows: Row[];
+  /** The game of equations before this one, which both solved on the same turn; `null` in the first. Not there in a game stored before 2026-12-03. */
+  tied?: TiedGame | null;
   /** How many turns running nobody has answered. */
   idle: number;
   /** Who won; `null` while nobody has. */
@@ -329,6 +342,8 @@ export interface EqView {
   mine: { equation: string | null; answer: string | null } | null;
   /** The turns that have been shown. */
   rows: Row[];
+  /** The game of equations before this one, which both solved on the same turn, to be looked at while the next is played; `null` in the first. */
+  tied: TiedGame | null;
   /** Both equations, once the game is over; `null` while it is played. */
   secrets: { player: number; equation: string }[] | null;
   winner: number | null;
@@ -360,6 +375,14 @@ function tell(state: EqState, event: EqEvent, now?: number): void {
 
 /** Begins a game of equations: both create one. `state` is changed. */
 function openRound(state: EqState, now: number, config: EqConfig): void {
+  // the game both solved is kept to be looked at: until now its last turn was gone the moment it was shown
+  if (state.round > 0) {
+    state.tied = {
+      round: state.round,
+      rows: state.rows,
+      secrets: state.secrets.flatMap((each) => (each.equation === null ? [] : [{ player: each.player, equation: each.equation }])),
+    };
+  }
   state.round += 1;
   state.phase = "create";
   state.secrets = state.players.map((player) => ({ player, equation: null, forced: false }));
@@ -578,6 +601,14 @@ export function viewFor(state: EqState, player: number | null): EqView {
     ready: state.players.filter((each) => !awaited(state).includes(each) && !over),
     mine: own === undefined ? null : { equation: own.equation, answer: state.answers.find((each) => each.player === player)?.cells ?? null },
     rows: state.rows.map((row) => ({ turn: row.turn, answers: row.answers.map((each) => ({ ...each })) })),
+    tied:
+      state.tied === undefined || state.tied === null
+        ? null
+        : {
+            round: state.tied.round,
+            rows: state.tied.rows.map((row) => ({ turn: row.turn, answers: row.answers.map((each) => ({ ...each })) })),
+            secrets: state.tied.secrets.map((each) => ({ ...each })),
+          },
     secrets: over ? state.secrets.flatMap((each) => (each.equation === null ? [] : [{ player: each.player, equation: each.equation }])) : null,
     winner: state.winner,
     places: placesOf(state),

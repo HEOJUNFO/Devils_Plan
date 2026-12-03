@@ -74,6 +74,9 @@ const STEP = 1 / 60;
 const BOARD_X = [8, 161];
 const BOARD_CELL = 15;
 const LABEL_Y = 30;
+/** Where the line over the boards of a game both solved is written, and the room it has: to the right of the page's own buttons. */
+const TIED_Y = 12;
+const TIED_ROOM = 168;
 const ROWS_Y = 43;
 const ROW_PITCH = 15;
 /** How many turns are on the screen at a time: the latest, or earlier ones scrolled to. */
@@ -306,7 +309,12 @@ export function createEqScreen(canvas: HTMLCanvasElement, handlers: EqHandlers):
   }
 
   /** How many turns the boards can be scrolled back. */
-  const scrollMost = (view: View): number => Math.max(0, view.rows.length + (view.phase === "guess" ? 1 : 0) - ROWS_SHOWN);
+  /**
+   * The game of equations both solved, while the next one's equations are being created: its turns and its
+   * equations stay on the boards, which are empty until the first turn, so that the turn both got right is seen.
+   */
+  const lookedBack = (view: View): View["tied"] => (view.phase === "create" ? view.tied : null);
+  const scrollMost = (view: View): number => Math.max(0, (lookedBack(view)?.rows ?? view.rows).length + (view.phase === "guess" ? 1 : 0) - ROWS_SHOWN);
 
   function stepInput(): void {
     if (latest === null) return;
@@ -440,7 +448,7 @@ export function createEqScreen(canvas: HTMLCanvasElement, handlers: EqHandlers):
         return;
       }
       const written = [...answer.cells];
-      const fresh = row.turn === view.rows.at(-1)?.turn && time - shownAt < 1.6 && Math.floor(time * 6) % 2 === 0;
+      const fresh = row.turn === (lookedBack(view)?.rows ?? view.rows).at(-1)?.turn && time - shownAt < 1.6 && Math.floor(time * 6) % 2 === 0;
       for (let cell = 0; cell < cells; cell++) drawCell(x + cell * BOARD_CELL, y, BOARD_CELL, ROW_PITCH, written[cell] ?? "", fresh ? "" : (answer.clues?.[cell] ?? ""));
     });
   }
@@ -449,7 +457,10 @@ export function createEqScreen(canvas: HTMLCanvasElement, handlers: EqHandlers):
     if (latest === null) return;
     const view = latest.view;
     const [a, b] = [leftPlayer(view), rightPlayer(view)];
-    const secretOf = (player: number): string | undefined => view.secrets?.find((each) => each.player === player)?.equation;
+    const back = lookedBack(view);
+    const secretOf = (player: number): string | undefined => (back ?? view).secrets?.find((each) => each.player === player)?.equation;
+    // over the boards of a game both solved: that it was level, and on which turn
+    if (back !== null) pen.txt(pen.fit(WORDS.tied(back.rows.at(-1)?.turn ?? 0), TIED_ROOM), SCENE_W - 6, TIED_Y, C.amber, "right");
     // over each board: whose answers they are, and the equation they are answers to once it may be shown
     const width = (latest.rules.cells * BOARD_CELL) | 0;
     const over = (player: number, other: number, mine: boolean): [string, string] => {
@@ -465,7 +476,7 @@ export function createEqScreen(canvas: HTMLCanvasElement, handlers: EqHandlers):
       pen.txt(pen.fit(words, width), BOARD_X[side] ?? 0, LABEL_Y, colour);
     });
     // the turns on the screen: the latest, with the turn being played under them, or earlier ones scrolled to
-    const all: (Row | null)[] = [...view.rows, ...(view.phase === "guess" ? [null] : [])];
+    const all: (Row | null)[] = [...(back?.rows ?? view.rows), ...(view.phase === "guess" ? [null] : [])];
     const end = all.length - scroll;
     const rows = all.slice(Math.max(0, end - ROWS_SHOWN), end);
     rows.forEach((row, at) => {

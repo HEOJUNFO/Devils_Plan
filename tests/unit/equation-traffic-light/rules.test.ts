@@ -385,6 +385,31 @@ describe("a turn of 수식 신호등", () => {
     expect(placesOf(state)).toBeNull();
   });
 
+  it("keeps the game both solved to be looked at, its turns and both its equations, while the next is played", () => {
+    // nothing of it before: the first game of equations has none behind it
+    expect(viewFor(begun(), 0).tied).toBeNull();
+    const first = answered(begun(), "1+2+3+4=1", "9-8+7-6=2", T0 + 1000);
+    const state = answered(first, B, A, T0 + 5000);
+    const tied = {
+      round: 1,
+      rows: first.rows.concat([{ turn: 2, answers: [{ player: 0, cells: B, clues: "ggggggggg" }, { player: 1, cells: A, clues: "ggggggggg" }] }]),
+      secrets: [{ player: 0, equation: A }, { player: 1, equation: B }],
+    };
+    expect(tied.rows).toHaveLength(2);
+    // to both of its players and to someone watching: neither equation is asked for again
+    for (const viewer of [0, 1, null]) expect(viewFor(state, viewer).tied).toEqual(tied);
+    // the new equations are still each their creator's alone
+    const next = did(did(state, 0, { type: "create", equation: B }, T0 + 6000), 1, { type: "create", equation: A }, T0 + 6000);
+    expect([next.phase, next.turn, viewFor(next, 0).secrets]).toEqual(["guess", 1, null]);
+    expect(viewFor(next, 1).tied).toEqual(tied);
+    // tied again: the later game is the one kept
+    const again = answered(next, A, B, T0 + 7000);
+    expect([again.round, viewFor(again, null).tied?.round, viewFor(again, null).tied?.secrets]).toEqual([3, 2, [{ player: 0, equation: B }, { player: 1, equation: A }]]);
+    // a game stored before this was kept has none
+    const { tied: _, ...old } = state;
+    expect(viewFor(old as EqState, 0).tied).toBeNull();
+  });
+
   it("is given up when nobody has answered for three turns running", () => {
     let state = begun();
     for (let turn = 1; turn <= 2; turn++) state = applyTimeout(state, deadline(state) as number, config);
