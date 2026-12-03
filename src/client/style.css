@@ -1334,6 +1334,7 @@ button.choice[aria-pressed="true"] {
 #code-hide,
 #qr-open,
 #watch,
+#peek-open,
 #version,
 #feedback {
   height: auto;
@@ -1352,6 +1353,7 @@ button.choice[aria-pressed="true"] {
   #code-hide:hover,
   #qr-open:hover,
   #watch:hover,
+  #peek-open:hover,
   #version:hover,
   #feedback:hover {
     color: var(--bone);
@@ -1375,6 +1377,7 @@ button.choice[aria-pressed="true"] {
 /* A word about the game: a sheet over the lobby, as the rules are, with a box to write in. The player's own record is a sheet like it, and so is a room's tally. */
 #record-sheet,
 #tally-sheet,
+#peek-sheet,
 #feedback-sheet {
   position: absolute;
   left: 60px;
@@ -1392,12 +1395,14 @@ button.choice[aria-pressed="true"] {
 
 #record-sheet[hidden],
 #tally-sheet[hidden],
+#peek-sheet[hidden],
 #feedback-sheet[hidden] {
   display: none;
 }
 
 #record-sheet h2,
 #tally-sheet h2,
+#peek-sheet h2,
 #feedback-sheet h2 {
   color: var(--amber);
   font-size: 12px;
@@ -1434,13 +1439,15 @@ button.choice[aria-pressed="true"] {
 
 #record-sheet .row,
 #tally-sheet .row,
+#peek-sheet .row,
 #feedback-sheet .row {
   justify-content: flex-end;
 }
 
 /* The record's sheet is taller than the one it is like: a line for each of the games has to fit over its buttons, under a finger too. */
 #record-sheet,
-#tally-sheet {
+#tally-sheet,
+#peek-sheet {
   top: 6px;
   height: 212px;
   padding: 7px 12px;
@@ -1448,7 +1455,8 @@ button.choice[aria-pressed="true"] {
 
 /* The record: a line for each game played, its name at the left and its counts at the right; the room left over is under them. */
 #record-list,
-#tally-list {
+#tally-list,
+#peek-list {
   flex: 1;
   min-height: 0;
   margin: 0;
@@ -1459,7 +1467,8 @@ button.choice[aria-pressed="true"] {
 
 /* A line whose counts tell of a streak too can be longer than the sheet is wide: the counts then go under the name, still at the right, and the name is not broken. */
 #record-list li,
-#tally-list li {
+#tally-list li,
+#peek-list li {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -1468,10 +1477,30 @@ button.choice[aria-pressed="true"] {
 }
 
 #record-list li span:last-child,
-#tally-list li span:last-child {
+#tally-list li span:last-child,
+#peek-list li span:last-child {
   margin-left: auto;
   color: var(--amber);
   white-space: nowrap;
+}
+
+/*
+ * The lobby, looked at from a waiting room: a sheet like the room's tally, a line for each other room. How a room
+ * stands is in the colours the lobby's own list says it in: one to come into and play in, and one that is full or
+ * in a game. The list is scrolled where there are more rooms than lines.
+ */
+#peek-list {
+  scrollbar-color: var(--edge) var(--bar);
+  scrollbar-width: thin;
+}
+
+#peek-list li span:last-child {
+  color: var(--teal);
+}
+
+#peek-list li span.busy:last-child,
+#peek-list .peek-more {
+  color: var(--dim);
 }
 
 /* The room's invitation as a QR code: a sheet over the waiting room, as wide as the code and its words need. The code is dark on light whatever the page's colours, and its modules are kept square and sharp at any size of the frame. */
@@ -2203,6 +2232,7 @@ button.choice[aria-pressed="true"] {
 
 :root.touch #record-sheet button,
 :root.touch #tally-sheet button,
+:root.touch #peek-sheet button,
 :root.touch #feedback-sheet button {
   height: 24px;
 }
@@ -2340,6 +2370,7 @@ button.choice[aria-pressed="true"] {
 :root.touch #code-hide,
 :root.touch #qr-open,
 :root.touch #watch,
+:root.touch #peek-open,
 :root.touch #version,
 :root.touch #feedback {
   position: relative;
@@ -2352,6 +2383,7 @@ button.choice[aria-pressed="true"] {
 :root.touch #code-hide::before,
 :root.touch #qr-open::before,
 :root.touch #watch::before,
+:root.touch #peek-open::before,
 :root.touch #version::before,
 :root.touch #feedback::before {
   position: absolute;

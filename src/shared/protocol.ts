@@ -638,7 +638,8 @@ export function parseDirectoryMessage(raw: unknown): DirectoryMessage | null {
 /**
  * How many people are looking at the list of rooms, sent to each of them when
  * they come and whenever the number told changes (`watchingOf`): the one
- * reading it is among them.
+ * reading it is among them, unless they look from inside a room (`peek.ts`),
+ * who is told the number and is not one of it.
  */
 export interface WatchingNote extends Watching {
   type: "watching";

@@ -9,7 +9,6 @@ import {
   makeMemoryMs,
   mayMakeAnother,
   parseReport,
-  peopleLooking,
   watchingOf,
   type DirectoryConfig,
   type DirectoryEntry,
@@ -30,6 +29,7 @@ import numbersConfig from "../shared/numbers-config.json";
 import { atMeet, cameCounts, countsOf, dayOf, firstKept, parseRoomEvent, visitCounts, type Count, type DayNumbers, type NumbersConfig } from "../shared/numbers";
 import type { MessageLimit, RoomConfig } from "../shared/lobby";
 import { fuller, pace, type Pace } from "../shared/pace";
+import { asksToPeek, inLobby, type Looker } from "../shared/peek";
 import {
   parseDirectoryRequest,
   type ComingNote,
@@ -120,6 +120,16 @@ interface ViewerState {
   paced?: Record<string, Pace>;
   /** How much this viewer has lately said in the lobby (`paceSay`), kept here for the same reason. */
   said?: ChatPace;
+  /**
+   * That this viewer looks from inside a room (`peek.ts`): told what the
+   * others are told, and not one of those the lobby counts as waiting in it.
+   */
+  peek?: true;
+}
+
+/** A viewer as the count of who is in the lobby goes by it (`inLobby`). */
+function lookerOf(viewer: Connection<ViewerState>): Looker {
+  return { from: viewer.state?.from ?? null, peek: viewer.state?.peek === true };
 }
 
 /** `state` with the game under `key` set to `value`, or let go where that is `null`; everything else of it as it was. */
@@ -245,14 +255,25 @@ export class RoomDirectory extends Server<Env> {
     }
   }
 
-  /** Someone is looking at the list: send it, the rooms of every game, and how many are looking now. */
+  /**
+   * Someone is looking at the list: send it, the rooms of every game, and how
+   * many are looking now. Someone who looks from inside a room (`asksToPeek`)
+   * is sent the same and is not counted: not among those looking, not as a
+   * visit to the lobby. What their address is counted as is kept all the
+   * same: what a connection sends is paced by it.
+   */
   async onConnect(connection: Connection<ViewerState>, context: ConnectionContext): Promise<void> {
     const now = Date.now();
     connection.send(this.message(now, null, this.counts(now)));
+    // Noted before anything is waited for: someone else coming or going meanwhile would count this one as in the lobby.
+    const peek = asksToPeek(context.request.url);
+    if (peek) connection.setState({ peek: true });
     const from = context.request.headers.get(ADDRESS_HEADER);
     const key = from === null ? null : await keyOf(from.slice(0, ADDRESS_MAX_LENGTH));
-    if (key !== null) connection.setState({ from: key });
+    if (key !== null) connection.setState({ ...(connection.state ?? {}), from: key });
     this.tellWatching(connection, null);
+    // the hands that are up and the meeting are the lobby's to answer: a room's page shows neither
+    if (peek) return;
     this.tellWanting(connection, null);
     this.tellComing(connection, Date.now());
     this.countVisit(key, Date.now());
@@ -422,14 +443,15 @@ export class RoomDirectory extends Server<Env> {
    * has just come and is told whatever the number; the others are told only
    * when what is said changes, which past `watchingMost` it does not: a
    * crowd is not told of each coming and going. Nor is anyone told of a
-   * second tab of someone already counted (`peopleLooking`). `gone` has just
-   * left and is not counted. A number and nothing else: who they are is not
-   * said.
+   * second tab of someone already counted (`peopleLooking`), nor of someone
+   * who looks from inside a room, who is not counted and is told the number
+   * like the others (`inLobby`). `gone` has just left and is not counted. A
+   * number and nothing else: who they are is not said.
    */
   private tellWatching(came: Connection<ViewerState> | null, gone: Connection<ViewerState> | null): void {
     const viewers = [...this.getConnections<ViewerState>()].filter((viewer) => viewer.id !== gone?.id);
     const noteOf = (looking: readonly Connection<ViewerState>[]): string => {
-      const note: WatchingNote = { type: "watching", ...watchingOf(peopleLooking(looking.map((viewer) => viewer.state?.from ?? null)), config) };
+      const note: WatchingNote = { type: "watching", ...watchingOf(inLobby(looking.map(lookerOf)), config) };
       return JSON.stringify(note);
     };
     const data = noteOf(viewers);
@@ -758,7 +780,7 @@ export class RoomDirectory extends Server<Env> {
       // nobody new, and whoever came is shown the list all the same.
       this.sayNotCounted(error);
     }
-    const looking = peopleLooking([...this.getConnections<ViewerState>()].map((viewer) => viewer.state?.from ?? null));
+    const looking = inLobby([...this.getConnections<ViewerState>()].map(lookerOf));
     this.count(visitCounts(now, fresh, looking, numbers), now);
   }
 

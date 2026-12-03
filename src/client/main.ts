@@ -17,6 +17,7 @@ import { PartySocket } from "partysocket";
 import { backTrail, FIRST, isKnown } from "../shared/back";
 import { BUILD, heldBack, outOfDate, type LoadWhy } from "../shared/build";
 import { minutesPlayed, newlyOpen, quickNext, quickPicks, roomsShown, type RoomListing, type Watching } from "../shared/directory";
+import { lobbySeen, type LobbySeen } from "../shared/peek";
 import { louder, pressing, titleFor, type Call } from "../shared/calling";
 import { gradeOf, shownMs, withSample, type LatencyConfig } from "../shared/latency";
 import { wordsAsPrompt, type StoredWord } from "../shared/feedback";
@@ -97,6 +98,7 @@ import { CLIENTS, type GameScreen, type WaitingScene } from "./games";
 import { OTHER_LANGS, lang, switchLang } from "./lang";
 import { drawLobbyArt } from "./lobby-art";
 import { knows, learn } from "./known";
+import { createPeek } from "./peek";
 import { pictureOf } from "./picture";
 import { clearRecord, myRecord, noteFinish } from "./record";
 import { storageKey } from "./storage";
@@ -286,6 +288,11 @@ const codeHide = el<HTMLButtonElement>("code-hide");
 const qrOpen = el<HTMLButtonElement>("qr-open");
 const qrSheet = el<HTMLElement>("qr-sheet");
 const qrCanvas = el<HTMLCanvasElement>("qr-code");
+const peekOpen = el<HTMLButtonElement>("peek-open");
+const roomLinks = el<HTMLElement>("room-links");
+const peekSheet = el<HTMLElement>("peek-sheet");
+const peekPeople = el<HTMLElement>("peek-people");
+const peekList = el<HTMLUListElement>("peek-list");
 const tallySheet = el<HTMLElement>("tally-sheet");
 const tallyShare = el<HTMLButtonElement>("tally-share");
 const tallyList = el<HTMLUListElement>("tally-list");
@@ -380,6 +387,10 @@ function writeWords(): void {
     ["qr-title", WORDS.qr.title],
     ["qr-hint", WORDS.qr.hint],
     ["qr-close", WORDS.qr.close],
+    ["peek-open", WORDS.peek.open],
+    ["peek-title", WORDS.peek.title],
+    ["peek-hint", WORDS.peek.hint],
+    ["peek-close", WORDS.peek.close],
     ["tally-when", WORDS.tally.when],
     ["inbox-title", wantNumbers ? WORDS.numbers.title : WORDS.inbox.title],
     ["inbox-open", WORDS.inbox.open],
@@ -881,6 +892,9 @@ const voice = createVoice({
   fakeMic,
 });
 
+/** The page's look at the lobby from inside a room, while its waiting room is on the screen (`syncPeek`). */
+const peek = createPeek({ reconnecting, changed: () => renderPeek() });
+
 // For development, with the tone in place of the microphone: lets a test read how the voice chat stands.
 if (fakeMic) (window as unknown as { voiceForTests: typeof voice }).voiceForTests = voice;
 
@@ -1376,6 +1390,7 @@ function syncScene(): void {
   whenOpen.hidden = !seen;
   if (!seen) showWhen(false);
   syncQr();
+  syncPeek();
   sceneCanvas.hidden = currentCode === "";
   scene?.setRunning(seen);
   renderSound();
@@ -2038,6 +2053,8 @@ meetButton.addEventListener("click", () => {
   if (meet.on) enterMeet(meet);
 });
 setInterval(() => {
+  // a room's look at the lobby counts the minutes of the games on its rows too
+  if (!peekSheet.hidden) fillPeek();
   // the rows too, where one counts the minutes of a game (`minutesPlayed`); drawing them draws the meeting's line
   if (listSocket !== null && roomsSent !== null && roomsSent.rooms.some((room) => minutesPlayed(room, Date.now()) !== null)) renderRooms();
   else if (listSocket !== null) renderMeet();
@@ -2362,8 +2379,9 @@ function showTally(open: boolean): void {
   // the keys go back to the button that opened the sheet, where it is still there
   const within = tallySheet.contains(document.activeElement);
   tallySheet.hidden = !open;
-  // (the QR code's sheet lies over the same place)
+  // (the QR code's sheet lies over the same place, and so does the look at the lobby)
   if (open) showQr(false);
+  if (open) showPeek(false);
   if (!open) {
     if (within && !tallyOpen.hidden) tallyOpen.focus({ preventScroll: true });
     return;
@@ -3142,6 +3160,7 @@ function showQuick(shown: boolean): void {
   // one sheet over the chat at a time
   showTo(false);
   if (shown) showQr(false);
+  if (shown) showPeek(false);
   if (shown) showWho(null);
   if (!shown || currentCode === "") {
     if (quickSheet.hidden) return;
@@ -3213,6 +3232,7 @@ function showTo(shown: boolean): void {
   }
   showQuick(false);
   showQr(false);
+  showPeek(false);
   showWho(null);
   const view = currentView;
   /** Each button with whether it is pressed as things stand, so that a press of one shows on the others. */
@@ -3275,6 +3295,7 @@ function showOptions(shown: boolean): void {
   showQuick(false);
   showSwap(false);
   showQr(false);
+  showPeek(false);
   optionsSheet.hidden = false;
   (optionsList.querySelector<HTMLButtonElement>("button:not(:disabled):not([hidden])") ?? el<HTMLButtonElement>("options-close")).focus({ preventScroll: true });
 }
@@ -3367,6 +3388,7 @@ function showWhen(shown: boolean): void {
   showOptions(false);
   showSwap(false);
   showQr(false);
+  showPeek(false);
   const now = new Date();
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   // the room's own time first, where its host said one; else the time of the link that led here
@@ -3477,6 +3499,7 @@ function showSwap(shown: boolean): void {
   }
   showOptions(false);
   showQr(false);
+  showPeek(false);
   const slots = view.players.map((p) => p.slot);
   // The host's sheet changes the game. Everyone else's says which game they would like next: the same games,
   // each with how many have asked for it, the room's own game not among those to ask for.
@@ -3913,6 +3936,9 @@ function renderRoom(code: string, view: LobbyView): void {
               ? WORDS.room.waitHost
               : WORDS.room.pressReady;
   renderRoomBar();
+  // The lobby, looked at from here: this room is not among the others it counts. Last, when the other links of its
+  // line say what they say now: it has the room they leave.
+  syncPeek();
 }
 
 function disconnect(): void {
@@ -4811,12 +4837,126 @@ function showQr(open: boolean): void {
   showSwap(false);
   showWhen(false);
   showTally(false);
+  showPeek(false);
   qrSheet.hidden = false;
   el<HTMLButtonElement>("qr-close").focus({ preventScroll: true });
 }
 
 qrOpen.addEventListener("click", () => showQr(qrSheet.hidden === true));
 el<HTMLButtonElement>("qr-close").addEventListener("click", () => showQr(false));
+
+/**
+ * The look at the lobby is a waiting room's: its link is on the bar, and its
+ * connection open, while a room is on the screen with no game over it. Called
+ * wherever that, or what the room is, may have changed.
+ */
+function syncPeek(): void {
+  const seen = currentCode !== "" && table === null;
+  peekOpen.hidden = !seen;
+  peek.want(seen);
+  if (!seen) showPeek(false);
+  renderPeek();
+}
+
+/** What this page has heard of the lobby, as its room shows it (`lobbySeen`); `null` before the list of rooms has come. */
+function peekSeen(): LobbySeen | null {
+  const { list, people } = peek.heard();
+  if (list === null || currentCode === "") return null;
+  return lobbySeen(list.rooms, list.counts, people, currentCode, currentView?.listed === true);
+}
+
+/** How near the bar's button for the rules the links of a room's line may come, in the frame's own pixels. */
+const LINKS_GAP = 6;
+
+/** Whether the links of a room's line run into the button for the rules at the end of the bar, as they are written now. */
+function linksCrowded(): boolean {
+  if (rulesOpen.hidden || peekOpen.hidden) return false;
+  const links = roomLinks.getBoundingClientRect();
+  // (the frame is drawn larger or smaller than its 480 pixels: the gap is too)
+  const scale = frame.getBoundingClientRect().width / FRAME_W;
+  return links.width > 0 && links.right > rulesOpen.getBoundingClientRect().left - LINKS_GAP * scale;
+}
+
+/**
+ * Writes the link to the lobby on the waiting room's bar as things stand
+ * there, and its sheet where that is open. The link is the last on its line
+ * and says as much as the line has room for: in full, or in numbers alone
+ * where the room's tally and a time said by the host are on the line too,
+ * or the one word. It is read out in full whichever is shown.
+ */
+function renderPeek(): void {
+  const seen = peekSeen();
+  const people = seen?.people ?? null;
+  const forms = seen === null || people === null ? [WORDS.peek.open] : [WORDS.peek.openWith(people.count, people.more, seen.total), WORDS.peek.openShort(people.count, people.more, seen.total), WORDS.peek.open];
+  for (const form of forms) {
+    peekOpen.textContent = form;
+    if (!linksCrowded()) break;
+  }
+  if (forms.length > 1) peekOpen.setAttribute("aria-label", forms[0]);
+  else peekOpen.removeAttribute("aria-label");
+  peekOpen.title = WORDS.peek.help;
+  if (!peekSheet.hidden) fillPeek();
+}
+
+/** Writes the sheet of the lobby: who is looking at the list of rooms, and a line for each other room on it. */
+function fillPeek(): void {
+  const seen = peekSeen();
+  if (seen === null) {
+    peekPeople.textContent = WORDS.peek.loading;
+    peekList.replaceChildren();
+    return;
+  }
+  const rooms = WORDS.peek.rooms(seen.total);
+  peekPeople.textContent = seen.people === null ? rooms : `${WORDS.peek.people(seen.people.count, seen.people.more)} · ${rooms}`;
+  const now = Date.now();
+  const rows = seen.rooms.map((listing) => {
+    const row = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = WORDS.peek.row(listing.host, GAMES[listing.game].title[lang]);
+    const state = document.createElement("span");
+    const full = listing.players >= listing.maxPlayers;
+    const minutes = minutesPlayed(listing, now);
+    const how = listing.playing ? (minutes === null || minutes < 1 ? WORDS.peek.playing : WORDS.peek.playingFor(minutes)) : full ? WORDS.peek.full : WORDS.peek.waiting;
+    state.textContent = `${listing.players}/${listing.maxPlayers} · ${how}`;
+    // a room nobody can come into and play in now is said more quietly, as on the lobby's own list
+    if (listing.playing || full) state.className = "busy";
+    row.append(name, state);
+    return row;
+  });
+  if (seen.more > 0) {
+    const more = document.createElement("li");
+    more.className = "peek-more";
+    more.textContent = WORDS.peek.more(seen.more);
+    rows.push(more);
+  }
+  peekList.replaceChildren(...rows);
+}
+
+/** Opens the sheet of the lobby over the waiting room, or puts it away. */
+function showPeek(open: boolean): void {
+  if (!open || peekOpen.hidden) {
+    if (peekSheet.hidden) return;
+    // the keys go back to the link that opened the sheet, where it is still there
+    const within = peekSheet.contains(document.activeElement);
+    peekSheet.hidden = true;
+    if (within && !peekOpen.hidden) peekOpen.focus({ preventScroll: true });
+    return;
+  }
+  // one sheet at a time
+  showQuick(false);
+  showTo(false);
+  showOptions(false);
+  showSwap(false);
+  showWhen(false);
+  showTally(false);
+  showQr(false);
+  peekSheet.hidden = false;
+  fillPeek();
+  el<HTMLButtonElement>("peek-close").focus({ preventScroll: true });
+}
+
+peekOpen.addEventListener("click", () => showPeek(peekSheet.hidden === true));
+el<HTMLButtonElement>("peek-close").addEventListener("click", () => showPeek(false));
 
 copyButton.addEventListener("click", () => {
   const invited = currentView !== null && isGameId(currentView.game) ? currentView.game : null;
@@ -5112,6 +5252,7 @@ const SHEETS: readonly (readonly [HTMLElement, () => void])[] = [
   [recordSheet, () => showRecord(false)],
   [tallySheet, () => showTally(false)],
   [qrSheet, () => showQr(false)],
+  [peekSheet, () => showPeek(false)],
   [inboxSheet, () => showInbox(false)],
   [rules, closeRules],
   [newRoom, closeNewRoom],
@@ -5321,6 +5462,7 @@ function wake(): void {
     else if (socket.readyState === WebSocket.CLOSED) socket.reconnect();
   }
   if (listSocket !== null && listSocket.readyState === WebSocket.CLOSED) listSocket.reconnect();
+  peek.wake();
 }
 addEventListener("online", wake);
 document.addEventListener("visibilitychange", wake);
@@ -5512,11 +5654,13 @@ addEventListener("pagehide", () => {
   voice.leave();
   socket?.close();
   listSocket?.close();
+  peek.want(false);
 });
 addEventListener("pageshow", (event) => {
   if (!event.persisted) return;
   socket?.reconnect();
   listSocket?.reconnect();
+  syncPeek();
 });
 
 // Restore the last nickname, and rejoin the room named in the address if any.

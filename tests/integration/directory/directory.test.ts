@@ -24,6 +24,7 @@ import numbersConfig from "../../../src/shared/numbers-config.json";
 import { dayOf, type DayNumbers } from "../../../src/shared/numbers";
 import chatConfig from "../../../src/shared/chat-config.json";
 import { COUNT_PATH, FLAG_PATH, MAKE_PATH } from "../../../src/server/directory";
+import { peekQuery } from "../../../src/shared/peek";
 import { advanceClock, Inbox, join as open, socket, type TestClient } from "../support";
 
 /** The most players the list says a room of the first game can have. */
@@ -661,6 +662,32 @@ describe("RoomDirectory: how many are looking", () => {
 
     expect(await firstTold(viewer)).toBeGreaterThanOrEqual(1);
     viewer.close();
+  });
+
+  it("tells someone who looks from inside a room how many are in the lobby, and does not count them", async () => {
+    const first = await watch();
+    const alone = await firstTold(first);
+    const toldSoFar = first.watching().length;
+
+    const peeking = new Viewer(await socket(`/parties/${DIRECTORY_PARTY}/${DIRECTORY_NAME}?${new URLSearchParams(peekQuery())}`));
+
+    // told the number as it stands, the one in the lobby and not themselves
+    expect(await firstTold(peeking)).toBe(alone);
+    // someone who then comes to the lobby is told to both, and counted without the one in a room
+    const second = await watch();
+    await first.toldOf(alone + 1);
+    await peeking.toldOf(alone + 1);
+    second.close();
+    await first.toldOf(alone);
+    await peeking.toldOf(alone);
+    // the one in a room going tells the lobby nothing: two notes since, for the one who came and went
+    peeking.close();
+    const third = await watch();
+    await first.toldOf(alone + 1);
+    third.close();
+    await first.toldOf(alone);
+    expect(first.watching().length).toBe(toldSoFar + 4);
+    first.close();
   });
 
   it("tells those already looking when another comes, and when that one goes", async () => {

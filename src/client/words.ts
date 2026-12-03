@@ -88,6 +88,32 @@ const ko = {
     hint: "폰 카메라로 찍으면 이 방으로 들어옵니다.",
     close: "닫기",
   },
+  /** The lobby as a waiting room shows it (`src/shared/peek.ts`): a link on the room's bar, and the sheet it opens. */
+  peek: {
+    /** The link before the lobby has been heard from, and while the connection to it is down. */
+    open: "로비",
+    /** The link: how many are looking at the list of rooms (`more`: and more than that), and how many rooms there are besides this one. */
+    openWith: (people: number, more: boolean, rooms: number) => `로비 ${people}명${more ? "+" : ""} · 다른 방 ${rooms}개`,
+    /** The same where the line has no room for it: the numbers alone. */
+    openShort: (people: number, more: boolean, rooms: number) => `로비 ${people}${more ? "+" : ""} · 방 ${rooms}`,
+    /** What a press of the link does, said where a pointer rests on it. */
+    help: "지금 로비에 있는 사람 수와 열려 있는 다른 방을 봅니다",
+    title: "지금 로비",
+    people: (count: number, more: boolean) => (count > 0 ? `방 목록을 보고 있는 사람 ${count}명${more ? " 이상" : ""}` : "방 목록을 보고 있는 사람이 없습니다"),
+    /** After the people, on the same line: how many rooms there are besides this one. */
+    rooms: (rooms: number) => (rooms > 0 ? `다른 열린 방 ${rooms}개` : "다른 열린 방 없음"),
+    loading: "로비의 소식을 기다리는 중입니다.",
+    /** A row: whose room and of which game, and at its right how full it is and how it stands. */
+    row: (host: string, game: string) => `${host}의 방 · ${game}`,
+    waiting: "대기 중",
+    playing: "게임 중",
+    playingFor: (minutes: number) => `게임 ${minutes}분째`,
+    full: "가득 참",
+    /** Under the last row, when there are more rooms than the list holds. */
+    more: (rooms: number) => `${rooms}개 더 있습니다.`,
+    hint: "보기만 합니다. 다른 방에 가려면 이 방에서 나가 로비에서 들어가세요.",
+    close: "닫기",
+  },
   /** What players have written about the game, for whoever makes it: opened with `?inbox` and the key. */
   inbox: {
     title: "의견함",
@@ -733,6 +759,25 @@ const en: typeof ko = {
     open: "QR",
     title: "Invite by QR",
     hint: "Point a phone's camera at it to come into this room.",
+    close: "Close",
+  },
+  peek: {
+    open: "Lobby",
+    openWith: (people, more, rooms) => `Lobby ${people}${more ? "+" : ""} · ${rooms === 1 ? "1 other room" : `${rooms} other rooms`}`,
+    openShort: (people, more, rooms) => `Lobby ${people}${more ? "+" : ""} · Rooms ${rooms}`,
+    help: "See how many people are in the lobby now and which other rooms are open",
+    title: "The lobby now",
+    // with the rooms after it, one line of the sheet
+    people: (count, more) => (count > 0 ? `${count}${more ? "+" : ""} looking at the rooms` : "Nobody in the lobby"),
+    rooms: (rooms) => (rooms === 0 ? "no other open rooms" : rooms === 1 ? "1 other open room" : `${rooms} other open rooms`),
+    loading: "Waiting to hear from the lobby.",
+    row: (host, game) => `${host}'s room · ${game}`,
+    waiting: "Waiting",
+    playing: "Playing",
+    playingFor: (minutes) => `${minutes} min in`,
+    full: "Full",
+    more: (rooms) => `${rooms} more.`,
+    hint: "To look, not to press. To go to another room, leave this one and join from the lobby.",
     close: "Close",
   },
   inbox: {
