@@ -24,6 +24,8 @@ import { createCodeScreen } from "./secret-code/screen";
 import { WORDS as CODE_WORDS } from "./secret-code/words";
 import { createSymScreen } from "./symmetrical-puzzle/screen";
 import { WORDS as SYM_WORDS } from "./symmetrical-puzzle/words";
+import { createSpotScreen } from "./spot-the-difference/screen";
+import { WORDS as SPOT_WORDS } from "./spot-the-difference/words";
 import { WORDS as LINK_WORDS } from "./color-link/words";
 import { createLobbyScene } from "../lobby-scene";
 import type { RulesSheet } from "../sheet";
@@ -492,5 +494,18 @@ export const CLIENTS: Record<GameId, GameClient> = {
     },
     scene: (canvas, voice) => createLobbyScene(canvas, voice, { device: false }),
     sheet: SYM_WORDS.sheet,
+  },
+  "spot-the-difference": {
+    screen(canvas, handlers) {
+      const screen = createSpotScreen(canvas, handlers);
+      return {
+        ...screen,
+        update(message) {
+          if (message.game === "spot-the-difference") screen.update(message);
+        },
+      };
+    },
+    scene: (canvas, voice) => createLobbyScene(canvas, voice, { device: false }),
+    sheet: SPOT_WORDS.sheet,
   },
 };

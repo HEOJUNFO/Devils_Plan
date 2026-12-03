@@ -637,5 +637,20 @@
         }
       }
     ]
+  },
+  "spot-the-difference": {
+    "title": {
+      "ko": "달라진 그림 찾기",
+      "en": "Spot the Difference"
+    },
+    "summary": {
+      "ko": "원본 그림을 외운 뒤, 달라진 그림에서 달라진 부분 5개에 X를 치세요. 3라운드.",
+      "en": "Memorize an image, then mark the five differences. Three rounds."
+    },
+    "minPlayers": 2,
+    "maxPlayers": 8,
+    "teamSize": 0,
+    "turns": false,
+    "variants": []
   }
 }

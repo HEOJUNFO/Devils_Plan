@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bingoWaits, codeWaits, divineWaits, eqWaits, fenceWaits, flagsWaits, gemWaits, gradWaits, grassWaits, hiddenWaits, hitWaits, janggiWaits, linkWaits, omokWaits, piggyWaits, rectWaits, symWaits, towerWaits, underWaits, wallWaits } from "../../../src/shared/waits";
+import { bingoWaits, codeWaits, divineWaits, eqWaits, fenceWaits, flagsWaits, gemWaits, gradWaits, grassWaits, hiddenWaits, hitWaits, janggiWaits, linkWaits, omokWaits, piggyWaits, rectWaits, spotWaits, symWaits, towerWaits, underWaits, wallWaits } from "../../../src/shared/waits";
 
 /** The player looking, and another. */
 const ME = 3;
@@ -406,6 +406,25 @@ describe("fenceWaits", () => {
 
   it("does not wait on someone watching", () => {
     expect(fenceWaits(view({ you: null }))).toBe(false);
+  });
+});
+
+describe("spotWaits", () => {
+  const view = (changes: Partial<Parameters<typeof spotWaits>[0]> = {}): Parameters<typeof spotWaits>[0] => ({ you: ME, phase: "mark", playing: [ME, OTHER], ready: [], ...changes });
+
+  it("waits on a player who has the altered picture before them and has not said they are done", () => {
+    expect(spotWaits(view())).toBe(true);
+    expect(spotWaits(view({ ready: [OTHER] }))).toBe(true);
+  });
+
+  it("does not wait on a player who is done, nor while the original is shown or hidden, nor once the round is scored", () => {
+    expect(spotWaits(view({ ready: [ME] }))).toBe(false);
+    for (const phase of ["look", "wait", "reveal", "ended"] as const) expect(spotWaits(view({ phase }))).toBe(false);
+  });
+
+  it("does not wait on a player a tiebreaker round is not for, nor on someone watching", () => {
+    expect(spotWaits(view({ playing: [OTHER] }))).toBe(false);
+    expect(spotWaits(view({ you: null }))).toBe(false);
   });
 });
 

@@ -18,6 +18,7 @@ import { divineHost } from "./games/divine-test/host";
 import { fenceHost } from "./games/loop-fence/host";
 import { codeHost } from "./games/secret-code/host";
 import { symHost } from "./games/symmetrical-puzzle/host";
+import { spotHost } from "./games/spot-the-difference/host";
 import { cubesHost } from "./games/count-cubes/host";
 import { gemHost } from "./games/gem-black-market/host";
 import { rectanglesHost } from "./games/count-rectangles/host";
@@ -58,4 +59,5 @@ export const HOSTS: Record<GameId, GameHost<any>> = {
   "loop-fence": fenceHost,
   "secret-code": codeHost,
   "symmetrical-puzzle": symHost,
+  "spot-the-difference": spotHost,
 };

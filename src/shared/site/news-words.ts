@@ -56,12 +56,17 @@ const DIVINE = name("divine-test");
 const FENCE = name("loop-fence");
 const CODE = name("secret-code");
 const SYM = name("symmetrical-puzzle");
+const SPOT = name("spot-the-difference");
 
 /** The days, newest first. */
 export const NEWS: NewsDay[] = [
   {
     date: "2026-12-03",
     lines: [
+      {
+        ko: `새 게임 ${SPOT.ko}: 유배지의 두 번째 매치입니다. 두 명에서 여덟 명이 원본 그림을 63초 동안 보고 외웁니다. 그림이 사라지고 10초 뒤 다섯 부분이 달라진 그림이 나오면, 42초 안에 달라진 부분에 X를 5개까지 칩니다. 맞힌 부분 하나에 1점이고 3라운드의 합이 가장 높은 사람이 이깁니다. 1위가 여럿이면 그 사람들끼리 연장 라운드를 합니다. 모두 「다 봤음」이나 「표시 끝」을 누르면 남은 시간을 기다리지 않고, 친 X는 다시 눌러 지울 수 있습니다. 방송의 그림은 쓸 수 없어 그림은 판마다 새로 그려집니다 (바닷가, 공원, 거리). 플레이어의 글을 받고 만들었습니다.`,
+        en: `New game, ${SPOT.en}: the second match of the place of exile. Two to eight players memorize the original image for 63 seconds. Ten seconds after it disappears the altered image appears with five differences, and you have 42 seconds to mark them with an X, five marks at most. Each correct mark is one point, and the highest total over three rounds wins; players tied for first play a tiebreaker round. When everyone has pressed Ready, or Done, the game moves on without waiting, and an X can be taken away by pressing it again. The show's images cannot be used here, so the images are drawn anew for every game (a beach, a park, a street). Made after a player wrote in.`,
+      },
       {
         ko: `새 게임 ${SYM.ko}: 유배지의 다섯 번째 매치입니다. 두 명에서 여섯 명이 같은 퍼즐 셋(파랑·빨강·초록)을 각자 자기 판에서 풉니다. 퍼즐마다 조각 두세 개를 붙여 선대칭인 모양 하나를 만들되, 조각은 돌릴 수 있고 뒤집을 수는 없습니다. 셋을 다 맞추면 버저를 눌러 확인받고, 먼저 통과한 순서대로 순위가 정해집니다. 틀린 버저 뒤에는 15초 동안 버저가 잠깁니다. 난이도는 초급·중급·고급(10분·15분·25분)이고 퍼즐 묶음은 난이도마다 예순 개입니다. 방송의 조각은 화면에만 나와 그대로 옮기지 못했습니다: 이 사이트의 조각은 네모 칸으로 된 모양이고, 퍼즐은 새로 만든 것입니다. 플레이어의 글을 받고 만들었습니다.`,
         en: `New game, ${SYM.en}: the fifth match of the place of exile. Two to six players each solve the same three puzzles (blue, red and green) on a board of their own. In each, two or three pieces are combined into a single symmetrical shape; a piece may be turned but not flipped. When all three are done you press the buzzer to have them checked, and players are ranked in the order they pass. A wrong buzzer locks it for 15 seconds. There are three levels, easy, medium and hard (10, 15 and 25 minutes), each with 60 sets of puzzles. The show's pieces were seen on screen only and could not be copied: here a piece is a shape of squares, and the puzzles are newly made. Made after a player asked for it.`,

@@ -79,6 +79,7 @@ const DIVINE_GAME = "divine-test";
 const FENCE_GAME = "loop-fence";
 const CODE_GAME = "secret-code";
 const SYM_GAME = "symmetrical-puzzle";
+const SPOT_GAME = "spot-the-difference";
 /** The third game's tiles as its rules have them: the check lays them as a player would, by looking at the park. */
 const TILES = JSON.parse(readFileSync(new URL("../src/shared/games/lay-the-grass/tiles.json", import.meta.url), "utf8"));
 /** For each of the third game's choices 6 to 8, the kinds of option a card drawn for it may have, as its config has them. */
@@ -2027,7 +2028,34 @@ const PARTS = [
   [FENCE_GAME, fenceGame],
   [CODE_GAME, codeGame],
   [SYM_GAME, symGame],
+  [SPOT_GAME, spotGame],
 ];
+
+/** 달라진 그림 찾기, in a room of its own: two players, off the list. Its first round begins: the original picture is sent, and neither the altered one nor where they differ. (The altered picture is out 73 seconds on, or ten after both have looked enough: the check waits for neither.) */
+async function spotGame() {
+  const players = await roomOf(SPOT_GAME, 2, "spotter");
+  players[0].send({ type: "start", bots: false });
+  const games = await Promise.all(players.map((p) => p.until("달라진 그림 찾기 to start", (m) => m.type === "game" || m.type === "refused")));
+  const view = games[0].view;
+  check(
+    "달라진 그림 찾기 for two starts with the same original picture for both, five differences to find, five marks and three rounds",
+    games.every((g, n) => g.type === "game" && g.game === SPOT_GAME && g.view.you === n && g.view.phase === "look" && g.view.round === 1 && g.view.original.things.length > 10) &&
+      JSON.stringify(games[1].view.original) === JSON.stringify(view.original) &&
+      games[0].rules.differences === 5 &&
+      games[0].rules.marks === 5 &&
+      games[0].rules.rounds === 3,
+    `${view.original?.theme}, ${view.original?.things.length} things`,
+  );
+  check("while the original is shown, neither the altered picture nor where they differ is sent", games.every((g) => g.view.altered === null && g.view.spots === null && g.view.results === null));
+  check("the round's clock is the time the original is shown", games.every((g) => g.clock.turn > 60_000 && g.clock.turn <= 63_000), `${games[0].clock.turn} ms`);
+  players[1].send({ type: "action", action: { type: "mark", x: 10, y: 10 } });
+  const early = await players[1].until("the refusal", (m) => m.type === "refused");
+  check("a mark made before the altered picture is out is refused", early.reason === "not-marking", early.reason);
+  const sentAll = players.flatMap((p) => p.messages).map((m) => JSON.stringify(m)).join("\n");
+  check("no token is sent in 달라진 그림 찾기 either", !sentAll.includes("smoke-check-token"));
+  for (const p of players) p.send({ type: "leave" });
+  for (const p of players) p.close();
+}
 
 async function main() {
   const parts = only === null ? PARTS : PARTS.filter(([game]) => game === only);

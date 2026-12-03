@@ -22,6 +22,7 @@ import type { DivineView } from "./games/divine-test/rules";
 import type { FenceView } from "./games/loop-fence/rules";
 import type { CodeView } from "./games/secret-code/rules";
 import type { SymView } from "./games/symmetrical-puzzle/rules";
+import type { SpotView } from "./games/spot-the-difference/rules";
 import type { GradView } from "./games/gradation/rules";
 import type { FlagsView } from "./games/flags-around-the-world/rules";
 import type { HiddenView } from "./games/hidden-word/rules";
@@ -235,6 +236,16 @@ export function fenceWaits(view: Pick<FenceView, "you" | "phase" | "standings">)
 export function codeWaits(view: Pick<CodeView, "you" | "phase" | "seats">): boolean {
   if (view.you === null || view.phase !== "round") return false;
   return view.seats.some((seat) => seat.player === view.you && seat.safe === null && !seat.wrong && !seat.left);
+}
+
+/**
+ * 달라진 그림 찾기: the altered picture is out, the round is one the player
+ * marks in, and they have not said they are done. Not while the original is
+ * shown: looking at it is not something the others wait for.
+ */
+export function spotWaits(view: Pick<SpotView, "you" | "phase" | "playing" | "ready">): boolean {
+  if (view.you === null) return false;
+  return view.phase === "mark" && view.playing.includes(view.you) && !view.ready.includes(view.you);
 }
 
 /** 대칭 퍼즐: the game is played, and the player's own three puzzles have not passed. */

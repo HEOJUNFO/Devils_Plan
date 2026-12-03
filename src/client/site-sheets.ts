@@ -26,6 +26,7 @@ import { SHEETS as DIVINE_TEST } from "./games/divine-test/words";
 import { SHEETS as LOOP_FENCE } from "./games/loop-fence/words";
 import { SHEETS as SECRET_CODE } from "./games/secret-code/words";
 import { SHEETS as SYMMETRICAL_PUZZLE } from "./games/symmetrical-puzzle/words";
+import { SHEETS as SPOT_THE_DIFFERENCE } from "./games/spot-the-difference/words";
 import { SHEETS as COUNT_CUBES } from "./games/count-cubes/words";
 import { SHEETS as COUNT_RECTANGLES } from "./games/count-rectangles/words";
 import { SHEETS as LAY_THE_GRASS } from "./games/lay-the-grass/words";
@@ -62,4 +63,5 @@ export const SITE_SHEETS: Record<GameId, Record<Lang, RulesSheet>> = {
   "loop-fence": LOOP_FENCE,
   "secret-code": SECRET_CODE,
   "symmetrical-puzzle": SYMMETRICAL_PUZZLE,
+  "spot-the-difference": SPOT_THE_DIFFERENCE,
 };

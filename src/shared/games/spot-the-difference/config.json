@@ -1,0 +1,19 @@
+{
+  "lookSeconds": 63,
+  "tiebreakLookSeconds": 42,
+  "gapSeconds": 10,
+  "markSeconds": 42,
+  "differences": 5,
+  "marks": 5,
+  "rounds": 3,
+  "revealSeconds": 15,
+  "tiebreaks": 3,
+  "things": [20, 26, 32],
+  "tiebreakThings": 24,
+  "reach": 3,
+  "gap": 3,
+  "minChanged": 12,
+  "changes": { "tint": 12, "part": 3, "flip": 2, "gone": 2, "new": 2, "kind": 2 },
+  "minPlayers": 2,
+  "maxPlayers": 8
+}

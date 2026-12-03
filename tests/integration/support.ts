@@ -42,6 +42,7 @@ export type DivineMessage = Extract<ServerMessage, { type: "game"; game: "divine
 export type FenceMessage = Extract<ServerMessage, { type: "game"; game: "loop-fence" }>;
 export type CodeMessage = Extract<ServerMessage, { type: "game"; game: "secret-code" }>;
 export type SymMessage = Extract<ServerMessage, { type: "game"; game: "symmetrical-puzzle" }>;
+export type SpotMessage = Extract<ServerMessage, { type: "game"; game: "spot-the-difference" }>;
 
 /** A well-formed token that is different for each `n`. */
 export function tokenFor(n: number): string {
@@ -333,6 +334,14 @@ export class TestClient extends Inbox<ServerMessage> {
     for (;;) {
       const message = await this.nextOf("game");
       if (message.game === "symmetrical-puzzle" && match(message)) return message;
+    }
+  }
+
+  /** Reads forward to the first message about a game of 달라진 그림 찾기 that satisfies `match`. */
+  async spotWhere(match: (game: SpotMessage) => boolean = () => true): Promise<SpotMessage> {
+    for (;;) {
+      const message = await this.nextOf("game");
+      if (message.game === "spot-the-difference" && match(message)) return message;
     }
   }
 
