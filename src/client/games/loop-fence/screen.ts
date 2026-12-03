@@ -15,9 +15,16 @@
  * is some forty lines, and its player does not wait on the room for each.
  * Everything can be done with the pointer; the keys are another way to the
  * same.
+ *
+ * Someone watching (they came in while the game was on, or sit the room's
+ * games out) has no board in the room, and is given one here to draw the
+ * same puzzle on while the others play: the screen alone keeps it, checks it
+ * at the buzzer by the function the room checks by (`faultOf`), and tells
+ * the room nothing. It is in no standing, no place and no record, nobody
+ * else sees it, and it is gone when the page is loaded again.
  */
-import { across, countAround, endsOf, sidesOf, upright, type Puzzle } from "../../../shared/games/loop-fence/fence";
-import { CROSS, FENCE, NONE, markOn, type FenceAction, type FenceEvent } from "../../../shared/games/loop-fence/rules";
+import { across, countAround, endsOf, faultOf, sidesOf, upright, type Puzzle } from "../../../shared/games/loop-fence/fence";
+import { CROSS, FENCE, NONE, fenceOn, markOn, type FenceAction, type FenceEvent } from "../../../shared/games/loop-fence/rules";
 import { hits, type Box, type Press, type Reach } from "../../../shared/frame";
 import { GAMES } from "../../../shared/games";
 import type { ServerMessage } from "../../../shared/protocol";
@@ -138,6 +145,9 @@ export function createFenceScreen(canvas: HTMLCanvasElement, handlers: FenceHand
   let marks: number[] = [];
   /** How many things asked the room has not answered yet. */
   let flying = 0;
+  /** Of someone watching, whose board is the screen's alone: whether the buzzer found their fence right, and how often it found it wrong. */
+  let solved = false;
+  let tries = 0;
   /** The host has asked for the next game and the room has not answered yet. */
   let starting = false;
   /** The connection to the room is down; the next thing the room sends says it is back. */
@@ -181,8 +191,9 @@ export function createFenceScreen(canvas: HTMLCanvasElement, handlers: FenceHand
   const me = (): number | null => latest?.view.you ?? null;
   const puzzle = (): Puzzle => latest?.view.puzzle ?? { width: 1, height: 1, clues: [null] };
   const standingOf = (player: number | null) => latest?.view.standings.find((each) => each.player === player);
-  /** Whether this player is still at their board: the game is played, and theirs has not passed. */
-  const playing = (): boolean => latest !== null && !latest.frozen && latest.view.phase === "play" && latest.view.you !== null && standingOf(latest.view.you)?.done === null;
+  /** Whether this player is still at their board: the game is played, and theirs has not passed. Someone watching is at the board the screen keeps for them until the buzzer finds it right. */
+  const playing = (): boolean =>
+    latest !== null && !latest.frozen && latest.view.phase === "play" && (latest.view.you === null ? !solved : standingOf(latest.view.you)?.done === null);
   /** How many whole seconds the buzzer is still locked; 0 when it can be pressed. */
   const locked = (): number => Math.ceil((left(latest?.clock.lock ?? 0) ?? 0) / 1000);
   const drawn = (): number => marks.filter((mark) => mark === FENCE).length;
@@ -256,6 +267,8 @@ export function createFenceScreen(canvas: HTMLCanvasElement, handlers: FenceHand
       paint = null;
       clearUntil = 0;
       flying = 0;
+      solved = false;
+      tries = 0;
       if (latest !== null) sfx.turn();
     }
     if (message.view.phase === "ended" && (fresh || latest?.view.phase !== "ended")) endedAt = time;
@@ -267,15 +280,49 @@ export function createFenceScreen(canvas: HTMLCanvasElement, handlers: FenceHand
     receivedAt = performance.now();
     offline = false;
     // the room's board is the board, once it has answered everything asked of it
-    if (flying === 0) marks = [...message.view.marks];
+    if (message.view.you !== null) {
+      if (flying === 0) marks = [...message.view.marks];
+    } else if (fresh || marks.length !== message.view.marks.length) {
+      // someone watching has no board in the room: the one they draw on is kept here, for as long as the game is
+      marks = [...message.view.marks];
+    }
     if (!playing()) paint = null;
     handlers.crowded(isCrowded(message.players.length));
   }
 
   // ---- Input -----------------------------------------------------------------------------------------
+  /**
+   * Does `action` on the board of someone watching, which the screen alone
+   * keeps: the room is not asked. The buzzer checks the fence as the room
+   * would, and locks nothing where it is wrong. Returns whether it was done.
+   */
+  function askAlone(action: FenceAction): boolean {
+    if (action.type === "buzz") {
+      const fault = faultOf(puzzle(), fenceOn(marks));
+      if (fault === null) {
+        solved = true;
+        noteT = 0;
+        sfx.win();
+      } else {
+        tries += 1;
+        deny(WORDS.fault[fault]);
+        noteT = 4;
+      }
+      return true;
+    }
+    const result = markOn(marks, action);
+    if (!result.ok) {
+      deny(WORDS.refused[result.reason] ?? WORDS.refusedOther);
+      return false;
+    }
+    marks = result.marks;
+    return true;
+  }
+
   /** Asks the room for `action`, the board on the screen changed at once. Returns whether it was asked. */
   function ask(action: FenceAction): boolean {
     if (latest === null) return false;
+    if (latest.view.you === null) return askAlone(action);
     const result = action.type === "buzz" ? null : markOn(marks, action);
     if (result !== null && !result.ok) {
       deny(WORDS.refused[result.reason] ?? WORDS.refusedOther);
@@ -515,10 +562,10 @@ export function createFenceScreen(canvas: HTMLCanvasElement, handlers: FenceHand
       pen.txt(WORDS.side.answer, SIDE_X, SIDE_Y, C.teal);
       return;
     }
-    if (view.you === null) return;
-    const mine = standingOf(view.you);
+    // (someone watching has the same beside the board the screen keeps for them)
+    const wrong = view.you === null ? tries : (standingOf(view.you)?.wrong ?? 0);
     pen.txt(pen.fit(WORDS.side.lines(drawn()), 98), SIDE_X, SIDE_Y, C.boneD);
-    if ((mine?.wrong ?? 0) > 0) pen.txt(pen.fit(WORDS.side.wrong(mine?.wrong ?? 0), 98), SIDE_X, SIDE_Y + 14, C.crim);
+    if (wrong > 0) pen.txt(pen.fit(WORDS.side.wrong(wrong), 98), SIDE_X, SIDE_Y + 14, C.crim);
     if (!playing()) return;
     pen.txt(pen.fit(WORDS.side.each, 98), SIDE_X, SIDE_Y + 42, C.dim);
     pen.txt(pen.fit(WORDS.side.cycle, 98), SIDE_X, SIDE_Y + 56, C.dim);
@@ -550,7 +597,7 @@ export function createFenceScreen(canvas: HTMLCanvasElement, handlers: FenceHand
     if (latest.frozen) return [WORDS.standing.paused, C.boneD];
     const ms = left(latest.clock.turn);
     const clock = ms === null ? "" : clockOf(ms);
-    if (view.you === null) return [WORDS.standing.watching(clock), C.bone];
+    if (view.you === null) return solved ? [WORDS.standing.watchedRight(clock), C.teal] : [WORDS.standing.watching(clock), C.bone];
     const mine = standingOf(view.you);
     if (mine?.done != null) return [WORDS.standing.passed(view.passed.indexOf(view.you) + 1, clock), C.teal];
     if (locked() > 0) return [WORDS.standing.locked(locked(), clock), C.crim];
@@ -632,7 +679,7 @@ export function createFenceScreen(canvas: HTMLCanvasElement, handlers: FenceHand
     const first = view.passed[0];
     const named = view.places === null ? WORDS.ended[view.ended ?? "abandoned"] : first === undefined ? WORDS.result.nobody : WORDS.result.first(pen.fit(nickOf(first), 120));
     pen.txt(pen.fit(named, RESULT_WIDTH), 96, 226, C.bone);
-    const how = mine === undefined ? "" : mine.done !== null ? WORDS.result.place(view.passed.indexOf(mine.player) + 1, clockOf(mine.done)) : WORDS.result.notPassed(mine.lines, mine.wrong);
+    const how = mine === undefined ? (solved ? WORDS.result.watchedRight : "") : mine.done !== null ? WORDS.result.place(view.passed.indexOf(mine.player) + 1, clockOf(mine.done)) : WORDS.result.notPassed(mine.lines, mine.wrong);
     pen.txt(pen.fit(how, RESULT_WIDTH), 96, 240, C.boneD);
     if (noteT > 0) pen.txt(pen.fit(note, RESULT_WIDTH), 96, 254, C.amber);
     else pen.txt(starting ? WORDS.result.sending : host ? WORDS.result.hostNext : handlers.out() ? WORDS.result.waitHostOut : WORDS.result.waitHost, 96, 254, C.boneD);
@@ -655,8 +702,8 @@ export function createFenceScreen(canvas: HTMLCanvasElement, handlers: FenceHand
     pen.txt(pen.fit(words, W - 12), 6, 225, colour);
     // which keys open the rules and mute the sound; under a finger, where the menu that does is
     const idle = TOUCH ? PAGE.menu.hint : WORDS.keys.idle;
-    if (view.you === null) {
-      // someone watching is told what the game is, over the keys
+    if (view.you === null && !solved && marks.every((each) => each === NONE)) {
+      // someone watching who has drawn nothing yet is told what the game is, over the keys
       pen.txt(pen.fit(WORDS.sheet.brief.goal, W - 12), 6, 240, C.boneD);
       pen.txt(idle, 6, 254, C.dim);
       return;
@@ -767,7 +814,8 @@ export function createFenceScreen(canvas: HTMLCanvasElement, handlers: FenceHand
       starting = false;
       // what was refused is not on the room's board: the screen takes the room's again once nothing else is on its way
       flying = Math.max(0, flying - 1);
-      if (flying === 0 && latest !== null) marks = [...latest.view.marks];
+      // (the board of someone watching is not the room's, and stays)
+      if (flying === 0 && latest !== null && latest.view.you !== null) marks = [...latest.view.marks];
       say(WORDS.refused[reason] ?? WORDS.refusedOther);
       sfx.deny();
     },
@@ -775,7 +823,7 @@ export function createFenceScreen(canvas: HTMLCanvasElement, handlers: FenceHand
       starting = false;
       // whether what was sent reached the room is not known: the game the room sends on coming back will say
       flying = 0;
-      if (latest !== null) marks = [...latest.view.marks];
+      if (latest !== null && latest.view.you !== null) marks = [...latest.view.marks];
       offline = true;
     },
     setHost(value: boolean): void {

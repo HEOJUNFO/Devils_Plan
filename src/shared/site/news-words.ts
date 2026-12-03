@@ -62,6 +62,10 @@ export const NEWS: NewsDay[] = [
     date: "2026-12-03",
     lines: [
       {
+        ko: `${FENCE.ko}: 판이 진행 중일 때 들어온 사람과 관전하는 사람도 기다리는 동안 같은 문제를 그려 볼 수 있습니다. 버저로 확인도 됩니다. 순위와 기록에는 들지 않고 다른 사람에게는 보이지 않으며, 그린 것은 그 화면에만 있어 페이지를 새로 고치면 지워집니다. 플레이어의 글을 받고 넣었습니다.`,
+        en: `${FENCE.en}: someone who comes in while a game is on, or who is watching, can now draw the same puzzle while they wait, and have it checked with the buzzer. It is not ranked and not counted in a record, and nobody else sees it; what is drawn is on that screen only, so loading the page again clears it. Added after a player wrote in.`,
+      },
+      {
         ko: `${WALL.ko}를 세 사람이 할 때 방장이 「3인전만」을 고를 수 있습니다 (대기실의 「설정」). 고르면 2라운드(1:1) 없이 3인전의 순위대로 끝나서, 방에서 나가지 않고 바로 새 판을 할 수 있습니다. 방송대로 두 라운드를 하는 방에서는, 3인전에서 1위로 확정된 사람은 나머지 두 사람의 2라운드 중에 나가도 1분 입장 제한이 없습니다. 플레이어의 글을 받고 넣었습니다.`,
         en: `With three players, the host of a room of ${WALL.en} can choose "Round 1 only" (Settings, in the waiting room): the match ends with round 1's places and no one-on-one round 2, so a new match starts without anyone leaving the room. In a room that plays both rounds, whoever was first in round 1 can leave during the other two's round 2 without the one-minute time out. Added after a player wrote in.`,
       },
