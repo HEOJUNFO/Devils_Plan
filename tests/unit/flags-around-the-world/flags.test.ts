@@ -3,13 +3,18 @@ import flagsJson from "../../../src/shared/games/flags-around-the-world/flags.js
 import { FLAG_BIG_CELL, FLAG_BIG_SHEET, FLAG_CELL, FLAG_IDS, FLAG_SHEET, FLAG_TWINS, flagBigSpot, flagSpot, isFlag, twinsOf } from "../../../src/shared/games/flags-around-the-world/flags";
 
 describe("the flags of 만국기", () => {
-  it("are those of the 193 member states of the United Nations, each once, by two letters", () => {
-    expect(FLAG_IDS).toHaveLength(193);
-    expect(new Set(FLAG_IDS).size).toBe(193);
+  it("are those of the 193 member states of the United Nations and of 42 other places with a flag of their own, each once, by two letters", () => {
+    expect(FLAG_IDS).toHaveLength(235);
+    expect(new Set(FLAG_IDS).size).toBe(235);
     expect(FLAG_IDS.every((id) => /^[a-z]{2}$/.test(id))).toBe(true);
     expect(["kr", "kp", "jp", "us", "gb", "ie", "ci", "nl", "jm", "ru"].every(isFlag)).toBe(true);
-    // not members: no flag of theirs is in the game
-    expect(["tw", "ps", "xk", "va", "hk", "eu", "KR", "", 3, null].some(isFlag)).toBe(false);
+    // not members, and in the game since a player asked for more flags (2026-12-03)
+    expect(["tw", "ps", "xk", "va", "hk", "mo", "gl", "pr", "fo", "gi"].every(isFlag)).toBe(true);
+    // the members are the first 193, where they were: a flag's place in the list is its place on the sheet
+    expect(FLAG_IDS.slice(0, 193)).toEqual([...FLAG_IDS.slice(0, 193)].sort());
+    expect([FLAG_IDS[0], FLAG_IDS[192], FLAG_IDS[193], FLAG_IDS[234]]).toEqual(["ad", "zw", "ai", "xk"]);
+    // no flag of an organization, of Antarctica, or of a place that flies another's flag (France's, the Netherlands', Britain's, Norway's, Australia's, the United States')
+    expect(["eu", "un", "aq", "gf", "gp", "re", "yt", "bq", "sh", "sj", "bv", "hm", "um", "KR", "", 3, null].some(isFlag)).toBe(false);
   });
 
   it("have a cell each on a sheet as large as the list needs, in the order of the list", () => {
@@ -35,11 +40,16 @@ describe("the flags of 만국기", () => {
     for (const id of FLAG_IDS) expect(flagBigSpot(id)).toEqual(flagSpot(id)?.map((each) => each * 4));
   });
 
-  it("name the pairs that look the same, each flag in one pair at most", () => {
-    expect(FLAG_TWINS.every((pair) => pair.length === 2 && pair.every(isFlag))).toBe(true);
+  it("name the flags that look the same, in groups of two or more, each flag in one group at most", () => {
+    expect(FLAG_TWINS.every((group) => group.length >= 2 && group.every(isFlag))).toBe(true);
     expect(new Set(FLAG_TWINS.flat()).size).toBe(FLAG_TWINS.flat().length);
     expect(twinsOf("ro")).toEqual(["td"]);
     expect(twinsOf("mc")).toEqual(["id"]);
     expect(twinsOf("kr")).toEqual([]);
+    // the British territories whose flag is a blue ensign with a badge: at 44 by 33 the badge is a few pixels
+    expect(twinsOf("ky")).toEqual(["ai", "fk", "gs", "ms", "pn", "tc", "vg"]);
+    expect(twinsOf("vg")).toHaveLength(7);
+    // (Australia's and New Zealand's have stars and no badge, and are told apart as they were)
+    expect(twinsOf("au")).toEqual([]);
   });
 });

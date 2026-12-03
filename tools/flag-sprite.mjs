@@ -3,11 +3,14 @@
 //   node tools/flag-sprite.mjs <the "flags/4x3" folder of the flag-icons package>
 //
 // It reads the flags `src/shared/games/flags-around-the-world/flags.json`
-// lists (the 193 member states of the United Nations, by the two letters of
-// each), makes each of them a small picture of a few colours, and lays them
+// lists (the 193 member states of the United Nations and 42 other countries
+// and territories with a flag of their own, by the two letters of each), makes each of them a small picture of a few colours, and lays them
 // side by side in `public/flags-v1.png`, in the order of the list. The game's
 // screen cuts a flag out of the sheet by its place in the list, so the two
-// are written together: after the list changes, this is run again.
+// are written together: after the list changes, this is run again. A flag
+// added to the list is added at its end: the flags before it keep their
+// places, so a page opened before the new sheet was served still cuts the
+// right flag out of it, and the sheet keeps its name.
 //
 // A second sheet, `public/flags-big-v1.webp`, has the same flags in the same
 // order at the size the list's `big.cell` gives (four times the small one

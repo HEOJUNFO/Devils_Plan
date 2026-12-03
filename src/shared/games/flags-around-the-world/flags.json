@@ -3,7 +3,7 @@
   "columns": 16,
   "sheet": "/flags-v1.png",
   "big": { "cell": [176, 132], "sheet": "/flags-big-v1.webp" },
-  "twins": [["ro", "td"], ["id", "mc"]],
+  "twins": [["ro", "td"], ["id", "mc"], ["ai", "fk", "gs", "ky", "ms", "pn", "tc", "vg"]],
   "ids": [
     "ad", "ae", "af", "ag", "al", "am", "ao", "ar", "at", "au", "az", "ba", "bb", "bd", "be", "bf",
     "bg", "bh", "bi", "bj", "bn", "bo", "br", "bs", "bt", "bw", "by", "bz", "ca", "cd", "cf", "cg",
@@ -17,6 +17,9 @@
     "qa", "ro", "rs", "ru", "rw", "sa", "sb", "sc", "sd", "se", "sg", "si", "sk", "sl", "sm", "sn",
     "so", "sr", "ss", "st", "sv", "sy", "sz", "td", "tg", "th", "tj", "tl", "tm", "tn", "to", "tr",
     "tt", "tv", "tz", "ua", "ug", "us", "uy", "uz", "vc", "ve", "vn", "vu", "ws", "ye", "za", "zm",
-    "zw"
+    "zw",
+    "ai", "as", "aw", "ax", "bm", "cc", "ck", "cw", "cx", "eh", "fk", "fo", "gg", "gi", "gl", "gs",
+    "gu", "hk", "im", "io", "je", "ky", "mo", "mp", "mq", "ms", "nc", "nf", "nu", "pf", "pn", "pr",
+    "ps", "sx", "tc", "tf", "tk", "tw", "va", "vg", "vi", "xk"
   ]
 }

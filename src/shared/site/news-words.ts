@@ -66,6 +66,10 @@ export const NEWS: NewsDay[] = [
         en: `From a room's waiting room you can now see how the lobby stands. "Lobby 2 · 1 other room", at the end of the line under the screen, is how many people are looking at the list of rooms and how many other rooms are open; press it for a line on each of those rooms (whose it is, which game, how many are in it, whether it is waiting). Press a line to pick that room, then "Move", to leave your room and go into it; with nothing picked it is only a look, and you stay where you are. People in a waiting room are not counted among those in the lobby.`,
       },
       {
+        ko: `${FLAGS.ko}: 국기가 193개에서 235개로 늘었습니다. 유엔 회원국에 더해, 회원국은 아니지만 자기 깃발이 있는 나라와 지역 42곳(대만, 홍콩, 마카오, 바티칸, 그린란드, 푸에르토리코 등)이 들어왔습니다. 파란 바탕에 영국 국기를 단 영국령 여덟 곳은 작은 그림으로는 구별하기 어려워 한 라운드에 하나만 나옵니다. 플레이어의 글을 받고 넣었습니다.`,
+        en: `${FLAGS.en}: there are now 235 flags, up from 193. Besides the member states of the United Nations, 42 other countries and territories that have a flag of their own are in (Taiwan, Hong Kong, Macao, the Vatican, Greenland, Puerto Rico and others). Eight British territories that fly a blue ensign are hard to tell apart in the small pictures, so a round has only one of them. Added after a player wrote in.`,
+      },
+      {
         ko: `${FENCE.ko}: 같은 문제가 자꾸 나온다는 글을 받고 고쳤습니다. 문제를 난이도마다 마흔여덟 개에서 백마흔네 개로 늘렸고, 같은 방에서 이어서 하면 그 방이 이미 한 문제는 그 난이도의 문제를 모두 할 때까지 다시 나오지 않습니다. 방을 새로 만들면 그 방은 처음부터 셉니다.`,
         en: `${FENCE.en}: fixed after a player wrote that the same puzzle kept coming up. Each level now has 144 puzzles, up from forty-eight, and a room that plays on is not given a puzzle it has already played until it has been through every one of that level. A new room starts counting afresh.`,
       },

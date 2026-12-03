@@ -3,7 +3,11 @@
  *
  * Design: design/games/flags-around-the-world.md. A flag is known by the two
  * letters of its country (ISO 3166-1). `flags.json` lists them: the 193
- * member states of the United Nations, and no other flag. Their pictures are
+ * member states of the United Nations and, after them (since 2026-12-03, when
+ * a player asked for more), 42 countries and territories that are not
+ * members and have a flag of their own. One that flies another's flag has
+ * none here (the French and Dutch territories, Saint Helena, Svalbard), nor
+ * has Antarctica or an organization. Their pictures are
  * one sheet (`public/flags-v1.png`, drawn by `tools/flag-sprite.mjs` in the
  * order of the list), a cell a flag, so a flag's place in the list is its
  * place on the sheet. A second sheet has the same flags four times as large
@@ -12,8 +16,9 @@
  * picture of blocks, and a player wrote that the flags came out broken.
  * The show's own pictures are not used.
  *
- * Two pairs of flags cannot be told apart at this size (`twins`): a round
- * never has both flags of a pair in it.
+ * Some flags cannot be told apart at this size (`twins`: two pairs, and the
+ * eight British territories whose flag is a blue ensign with a badge): a
+ * round never has two flags of one group in it.
  */
 import flagsJson from "./flags.json";
 
@@ -32,7 +37,7 @@ export const FLAG_BIG_CELL: readonly [width: number, height: number] = [flagsJso
 /** Where the large sheet is served from. */
 export const FLAG_BIG_SHEET: string = flagsJson.big.sheet;
 
-/** The pairs of flags that look the same. */
+/** The groups of flags that look the same: two flags each, or more. */
 export const FLAG_TWINS: readonly (readonly string[])[] = flagsJson.twins;
 
 const PLACE = new Map(FLAG_IDS.map((id, at) => [id, at]));
@@ -59,5 +64,5 @@ function spotOn(id: string, cell: readonly [number, number]): [x: number, y: num
 
 /** The flags that look the same as `id`: none for most. */
 export function twinsOf(id: string): string[] {
-  return FLAG_TWINS.filter((pair) => pair.includes(id)).flatMap((pair) => pair.filter((each) => each !== id));
+  return FLAG_TWINS.filter((group) => group.includes(id)).flatMap((group) => group.filter((each) => each !== id));
 }
