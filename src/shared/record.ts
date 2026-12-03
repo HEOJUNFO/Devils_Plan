@@ -43,6 +43,7 @@ export const TOP_KIND: Record<GameId, TopKind> = {
   "divine-test": "first",
   "loop-fence": "first",
   "secret-code": "first",
+  "symmetrical-puzzle": "first",
 };
 
 /** A game played to its end: which game it was, by a key no other game has, and whether the player was at the top of it. */
@@ -159,6 +160,11 @@ function topOf(message: GameMessage): boolean | null {
     }
     case "secret-code": {
       // whoever was first to give a round's code; where nobody ever did, nobody is
+      const { you, places, passed } = message.view;
+      return you === null || places === null ? null : passed[0] === you;
+    }
+    case "symmetrical-puzzle": {
+      // whoever's three shapes passed first; where nobody's did, nobody is
       const { you, places, passed } = message.view;
       return you === null || places === null ? null : passed[0] === you;
     }

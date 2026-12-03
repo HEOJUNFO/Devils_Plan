@@ -600,5 +600,42 @@
     "teamSize": 0,
     "turns": false,
     "variants": []
+  },
+  "symmetrical-puzzle": {
+    "title": {
+      "ko": "대칭 퍼즐",
+      "en": "Symmetrical Puzzle"
+    },
+    "summary": {
+      "ko": "조각을 모아 선대칭 모양을 만드는 퍼즐 셋을 누가 먼저 완성하나.",
+      "en": "Race to make three symmetrical shapes out of puzzle pieces."
+    },
+    "minPlayers": 2,
+    "maxPlayers": 6,
+    "teamSize": 0,
+    "turns": false,
+    "variants": [
+      {
+        "id": "easy",
+        "title": {
+          "ko": "난이도 초급",
+          "en": "Easy puzzles"
+        }
+      },
+      {
+        "id": "normal",
+        "title": {
+          "ko": "난이도 중급",
+          "en": "Medium puzzles"
+        }
+      },
+      {
+        "id": "hard",
+        "title": {
+          "ko": "난이도 고급",
+          "en": "Hard puzzles"
+        }
+      }
+    ]
   }
 }

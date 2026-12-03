@@ -41,6 +41,7 @@ export type JanggiMessage = Extract<ServerMessage, { type: "game"; game: "card-j
 export type DivineMessage = Extract<ServerMessage, { type: "game"; game: "divine-test" }>;
 export type FenceMessage = Extract<ServerMessage, { type: "game"; game: "loop-fence" }>;
 export type CodeMessage = Extract<ServerMessage, { type: "game"; game: "secret-code" }>;
+export type SymMessage = Extract<ServerMessage, { type: "game"; game: "symmetrical-puzzle" }>;
 
 /** A well-formed token that is different for each `n`. */
 export function tokenFor(n: number): string {
@@ -324,6 +325,14 @@ export class TestClient extends Inbox<ServerMessage> {
     for (;;) {
       const message = await this.nextOf("game");
       if (message.game === "loop-fence" && match(message)) return message;
+    }
+  }
+
+  /** Reads forward to the first message about a game of 대칭 퍼즐 that satisfies `match`. */
+  async symWhere(match: (game: SymMessage) => boolean = () => true): Promise<SymMessage> {
+    for (;;) {
+      const message = await this.nextOf("game");
+      if (message.game === "symmetrical-puzzle" && match(message)) return message;
     }
   }
 

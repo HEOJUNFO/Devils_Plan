@@ -1,0 +1,12 @@
+{
+  "board": { "width": 12, "height": 12 },
+  "puzzles": 3,
+  "lockSeconds": 15,
+  "minPlayers": 2,
+  "maxPlayers": 6,
+  "levels": [
+    { "id": "easy", "seconds": 600 },
+    { "id": "normal", "seconds": 900 },
+    { "id": "hard", "seconds": 1500 }
+  ]
+}

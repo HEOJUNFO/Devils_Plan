@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bingoWaits, codeWaits, divineWaits, eqWaits, fenceWaits, flagsWaits, gemWaits, gradWaits, grassWaits, hiddenWaits, hitWaits, janggiWaits, linkWaits, omokWaits, piggyWaits, rectWaits, towerWaits, underWaits, wallWaits } from "../../../src/shared/waits";
+import { bingoWaits, codeWaits, divineWaits, eqWaits, fenceWaits, flagsWaits, gemWaits, gradWaits, grassWaits, hiddenWaits, hitWaits, janggiWaits, linkWaits, omokWaits, piggyWaits, rectWaits, symWaits, towerWaits, underWaits, wallWaits } from "../../../src/shared/waits";
 
 /** The player looking, and another. */
 const ME = 3;
@@ -406,6 +406,27 @@ describe("fenceWaits", () => {
 
   it("does not wait on someone watching", () => {
     expect(fenceWaits(view({ you: null }))).toBe(false);
+  });
+});
+
+describe("symWaits", () => {
+  type View = Parameters<typeof symWaits>[0];
+  const at = (player: number, done: number | null = null, left = false): View["standings"][number] => ({ player, moves: 3, wrong: 0, done, left });
+  const view = (changes: Partial<View> = {}): View => ({ you: ME, phase: "play", standings: [at(ME), at(OTHER)], ...changes });
+
+  it("waits on every player whose three puzzles have not passed", () => {
+    expect(symWaits(view())).toBe(true);
+    expect(symWaits(view({ standings: [at(ME), at(OTHER, 5000)] }))).toBe(true);
+  });
+
+  it("does not wait on a player whose puzzles have passed, nor once the game is over", () => {
+    expect(symWaits(view({ standings: [at(ME, 5000), at(OTHER)] }))).toBe(false);
+    expect(symWaits(view({ phase: "ended" }))).toBe(false);
+  });
+
+  it("does not wait on someone watching, nor on one who has left", () => {
+    expect(symWaits(view({ you: null }))).toBe(false);
+    expect(symWaits(view({ standings: [at(ME, null, true), at(OTHER)] }))).toBe(false);
   });
 });
 

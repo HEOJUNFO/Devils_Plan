@@ -1,0 +1,26 @@
+{
+  "easy": {
+    "many": 60,
+    "puzzles": [
+      { "pieces": 2, "cells": [4, 6], "answers": [2, 9] },
+      { "pieces": 2, "cells": [4, 6], "answers": [1, 1] },
+      { "pieces": 2, "cells": [5, 6], "answers": [1, 1] }
+    ]
+  },
+  "normal": {
+    "many": 60,
+    "puzzles": [
+      { "pieces": 2, "cells": [5, 6], "answers": [1, 1] },
+      { "pieces": 3, "cells": [4, 5], "answers": [2, 3] },
+      { "pieces": 3, "cells": [4, 5], "answers": [1, 1] }
+    ]
+  },
+  "hard": {
+    "many": 60,
+    "puzzles": [
+      { "pieces": 3, "cells": [4, 6], "answers": [1, 1] },
+      { "pieces": 3, "cells": [5, 6], "answers": [2, 3] },
+      { "pieces": 3, "cells": [5, 6], "answers": [1, 1] }
+    ]
+  }
+}

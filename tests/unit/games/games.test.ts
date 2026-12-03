@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isDeck } from "../../../src/shared/games/lay-the-grass/cards";
 import grassHosting from "../../../src/shared/games/lay-the-grass/host-config.json";
 import fenceConfig from "../../../src/shared/games/loop-fence/config.json";
+import symConfig from "../../../src/shared/games/symmetrical-puzzle/config.json";
 import towerHosting from "../../../src/shared/games/tower-of-equations/host-config.json";
 import marketHosting from "../../../src/shared/games/mystery-stock-market/host-config.json";
 import { isRulebook } from "../../../src/shared/games/mystery-stock-market/rulebook";
@@ -90,8 +91,8 @@ describe("the games a room can be made for", () => {
     expect(GAMES["russian-roulette"].variants.map((each) => each.id)).toEqual(["kept", REVEAL_VARIANT]);
   });
 
-  it("offers a choice of ways in the two games whose hidden part the show gives away, of length in the two games the show gives none, of what is told at the end of the first, of the time to talk in 경매 빙고, of whether the game of two follows in 벽바둑Ⅱ, of the first towers of 수식의 탑, and of how hard the puzzle of 울타리 치기 is", () => {
-    expect(GAME_IDS.filter((id) => GAMES[id].variants.length > 0)).toEqual(["russian-roulette", "lay-the-grass", "count-cubes", "memory-poker", "mystery-stock-market", "auction-bingo", "wall-go-2", "tower-of-equations", "point-gomoku", "color-link", "card-janggi", "loop-fence"]);
+  it("offers a choice of ways in the two games whose hidden part the show gives away, of length in the two games the show gives none, of what is told at the end of the first, of the time to talk in 경매 빙고, of whether the game of two follows in 벽바둑Ⅱ, of the first towers of 수식의 탑, and of how hard the puzzles of 울타리 치기 and 대칭 퍼즐 are", () => {
+    expect(GAME_IDS.filter((id) => GAMES[id].variants.length > 0)).toEqual(["russian-roulette", "lay-the-grass", "count-cubes", "memory-poker", "mystery-stock-market", "auction-bingo", "wall-go-2", "tower-of-equations", "point-gomoku", "color-link", "card-janggi", "loop-fence", "symmetrical-puzzle"]);
   });
 
   it("lets a room of 울타리 치기 choose how hard its puzzle is, the easiest first, and has a level in the game's numbers for each", () => {
@@ -99,6 +100,14 @@ describe("the games a room can be made for", () => {
     expect(GAMES["loop-fence"].variants.map((each) => each.id)).toEqual(fenceConfig.levels.map((level) => level.id));
     expect(GAMES["loop-fence"].variants.map((each) => each.title.ko)).toEqual(["난이도 초급", "난이도 중급", "난이도 고급"]);
     expect(GAMES["loop-fence"].variants.map((each) => each.title.en)).toEqual(["Easy puzzle", "Medium puzzle", "Hard puzzle"]);
+  });
+
+  it("lets a room of 대칭 퍼즐 choose how hard its puzzles are, the easiest first, and has a level in the game's numbers for each", () => {
+    // (the player who asked for the game on 2026-12-03 asked for levels with it: design/games/symmetrical-puzzle.md)
+    expect(GAMES["symmetrical-puzzle"].variants.map((each) => each.id)).toEqual(symConfig.levels.map((level) => level.id));
+    expect(GAMES["symmetrical-puzzle"].variants.map((each) => each.title.ko)).toEqual(["난이도 초급", "난이도 중급", "난이도 고급"]);
+    expect(GAMES["symmetrical-puzzle"].variants.map((each) => each.title.en)).toEqual(["Easy puzzles", "Medium puzzles", "Hard puzzles"]);
+    expect([GAMES["symmetrical-puzzle"].minPlayers, GAMES["symmetrical-puzzle"].maxPlayers]).toEqual([symConfig.minPlayers, symConfig.maxPlayers]);
   });
 
   it("lets a room of 수식의 탑 begin with towers dealt anew, which it starts with, or with the show's own, and has a way of playing in the host's settings for each", () => {
@@ -131,22 +140,22 @@ describe("the games a room can be made for", () => {
 
   it("names each game in Korean as the show does, and in English as its English release does", () => {
     // CLAUDE.md, Project Rules: a game is shown under the name the show gives it, also where the show made the name up for it
-    expect(GAME_IDS.map((id) => GAMES[id].title.ko)).toEqual(["러시안 룰렛", "네모 세기", "잔디 깔기", "큐브 세기", "기억 포커", "무거운 13", "미스터리 거래소", "돼지 저금통", "보석 암시장", "경매 빙고", "벽바둑Ⅱ", "그라데이션", "수식 신호등", "HIT, STAY", "만국기", "히든 워드", "수식의 탑", "포인트 오목", "컬러 링크", "카드 장기", "신의 시험", "울타리 치기", "비밀 코드"]);
-    expect(GAME_IDS.map((id) => GAMES[id].title.en)).toEqual(["Russian Roulette", "Count the Rectangles", "Lay the Grass", "Count the Cubes", "Memory Poker", "Heavy 13", "Mystery Stock Market", "Piggy Bank", "Gem Black Market", "Auction Bingo", "Wall Go II", "Gradation", "Equation Traffic Light", "Hit, Stay", "Flags Around the World", "Hidden Word", "Tower of Equations", "Point Gomoku", "Color Link", "Card Janggi", "The Divine Test", "Loop Fence Puzzle", "Secret Code"]);
+    expect(GAME_IDS.map((id) => GAMES[id].title.ko)).toEqual(["러시안 룰렛", "네모 세기", "잔디 깔기", "큐브 세기", "기억 포커", "무거운 13", "미스터리 거래소", "돼지 저금통", "보석 암시장", "경매 빙고", "벽바둑Ⅱ", "그라데이션", "수식 신호등", "HIT, STAY", "만국기", "히든 워드", "수식의 탑", "포인트 오목", "컬러 링크", "카드 장기", "신의 시험", "울타리 치기", "비밀 코드", "대칭 퍼즐"]);
+    expect(GAME_IDS.map((id) => GAMES[id].title.en)).toEqual(["Russian Roulette", "Count the Rectangles", "Lay the Grass", "Count the Cubes", "Memory Poker", "Heavy 13", "Mystery Stock Market", "Piggy Bank", "Gem Black Market", "Auction Bingo", "Wall Go II", "Gradation", "Equation Traffic Light", "Hit, Stay", "Flags Around the World", "Hidden Word", "Tower of Equations", "Point Gomoku", "Color Link", "Card Janggi", "The Divine Test", "Loop Fence Puzzle", "Secret Code", "Symmetrical Puzzle"]);
   });
 
   it("shows a list of games with the newest at the top: the game added last is first, and every game is in it once", () => {
     // the user's words: "게임목록새로만든게위로가게해줘"
     expect(NEWEST_GAME_IDS).toEqual([...GAME_IDS].reverse());
-    expect(NEWEST_GAME_IDS[0]).toBe("secret-code");
+    expect(NEWEST_GAME_IDS[0]).toBe("symmetrical-puzzle");
     expect(NEWEST_GAME_IDS.at(-1)).toBe(DEFAULT_GAME);
-    expect(NEWEST_GAME_IDS.map((id) => GAMES[id].title.ko).slice(0, 4)).toEqual(["비밀 코드", "울타리 치기", "신의 시험", "카드 장기"]);
+    expect(NEWEST_GAME_IDS.map((id) => GAMES[id].title.ko).slice(0, 4)).toEqual(["대칭 퍼즐", "비밀 코드", "울타리 치기", "신의 시험"]);
   });
 
   it("keeps the order the games were added in where a game's place is counted on", () => {
     // a meeting's room code is made from a game's place in this order (`src/shared/meet.ts`): a new game goes at its end
     expect(GAME_IDS[0]).toBe(DEFAULT_GAME);
-    expect(GAME_IDS.at(-1)).toBe("secret-code");
+    expect(GAME_IDS.at(-1)).toBe("symmetrical-puzzle");
   });
 
   it("lets one player alone start the two counting games and 울타리 치기, and no other game", () => {

@@ -21,6 +21,7 @@ import type { LinkHostRefusal, LinkSnapshot } from "./games/color-link/host";
 import type { DivineHostRefusal, DivineSnapshot } from "./games/divine-test/host";
 import type { FenceHostRefusal, FenceSnapshot } from "./games/loop-fence/host";
 import type { CodeHostRefusal, CodeSnapshot } from "./games/secret-code/host";
+import type { SymHostRefusal, SymSnapshot } from "./games/symmetrical-puzzle/host";
 import type { CubesHostRefusal, CubesSnapshot } from "./games/count-cubes/host";
 import type { RectHostRefusal, RectSnapshot } from "./games/count-rectangles/host";
 import type { GrassHostRefusal, GrassSnapshot } from "./games/lay-the-grass/host";
@@ -163,6 +164,7 @@ export type ServerMessage =
   | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "divine-test" } & DivineSnapshot)
   | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "loop-fence" } & FenceSnapshot)
   | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "secret-code" } & CodeSnapshot)
+  | ({ type: "game"; room: string; answer?: true; leaveCost?: number; game: "symmetrical-puzzle" } & SymSnapshot)
   /** Something asked of the room was not accepted. Nothing changed; the connection stays open. */
   | { type: "refused"; reason: Refusal }
   /**
@@ -251,6 +253,7 @@ export type Refusal =
   | DivineHostRefusal
   | FenceHostRefusal
   | CodeHostRefusal
+  | SymHostRefusal
   | ChatRefusal
   | SettingRefusal
   | VoiceRefusal

@@ -78,6 +78,7 @@ const JANGGI_GAME = "card-janggi";
 const DIVINE_GAME = "divine-test";
 const FENCE_GAME = "loop-fence";
 const CODE_GAME = "secret-code";
+const SYM_GAME = "symmetrical-puzzle";
 /** The third game's tiles as its rules have them: the check lays them as a player would, by looking at the park. */
 const TILES = JSON.parse(readFileSync(new URL("../src/shared/games/lay-the-grass/tiles.json", import.meta.url), "utf8"));
 /** For each of the third game's choices 6 to 8, the kinds of option a card drawn for it may have, as its config has them. */
@@ -1940,6 +1941,32 @@ async function fenceGame() {
   for (const p of players) p.close();
 }
 
+/** 대칭 퍼즐, in a room of its own: two players, off the list. One lays a piece, which the other is not shown, and presses the buzzer with it. */
+async function symGame() {
+  const players = await roomOf(SYM_GAME, 2, "sym");
+  players[0].send({ type: "start", bots: false });
+  const games = await Promise.all(players.map((p) => p.until("대칭 퍼즐 to start", (m) => m.type === "game" || m.type === "refused")));
+  check(
+    "대칭 퍼즐 starts with the same three puzzles for both on a board of twelve squares by twelve, no answer sent, and ten minutes",
+    games.every((g, n) => g.type === "game" && g.game === SYM_GAME && g.view.you === n && g.view.phase === "play" && g.view.puzzles.length === 3 && g.view.board.width === 12 && g.view.board.height === 12 && g.view.answer === null && g.view.faults === null) &&
+      JSON.stringify(games[0].view.puzzles) === JSON.stringify(games[1].view.puzzles) &&
+      games[0].rules.seconds === 600,
+  );
+  players[0].send({ type: "action", action: { type: "place", puzzle: 0, piece: 0, x: 99, y: 0, turn: 0 } });
+  const off = await players[0].until("the refusal", (m) => m.type === "refused");
+  check("a piece cannot be laid off the board", off.reason === "off-board", off.reason);
+  players[0].send({ type: "action", action: { type: "place", puzzle: 0, piece: 0, x: 5, y: 5, turn: 1 } });
+  const laid = await Promise.all(players.map((p) => p.until("the piece", (m) => m.type === "game" && m.view.standings[0].moves === 1)));
+  check("a piece laid lies so for its player, and the other player is shown only that one was moved", laid[0].view.laid[0][0].x === 5 && laid[0].view.laid[0][0].turn === 1 && JSON.stringify(laid[1].view.laid) === JSON.stringify(games[1].view.laid));
+  players[0].send({ type: "action", action: { type: "buzz" } });
+  const wrong = await Promise.all(players.map((p) => p.until("the buzzer", (m) => m.type === "game" && m.view.standings[0].wrong === 1)));
+  check("pieces that make no shape are wrong, their player is told which puzzles were, and their buzzer is locked", wrong[0].view.faults?.length === 3 && wrong[0].clock.lock > 0 && wrong[1].view.faults === null && wrong[1].clock.lock === 0 && wrong[0].view.phase === "play");
+  const sentAll = players.flatMap((p) => p.messages).map((m) => JSON.stringify(m)).join("\n");
+  check("no token is sent in 대칭 퍼즐 either", !sentAll.includes("smoke-check-token"));
+  for (const p of players) p.send({ type: "leave" });
+  for (const p of players) p.close();
+}
+
 /** 비밀 코드, in a room of its own: two players, off the list. One gives a code, which is judged and told to both. */
 async function codeGame() {
   const players = await roomOf(CODE_GAME, 2, "code");
@@ -1999,6 +2026,7 @@ const PARTS = [
   [DIVINE_GAME, divineGame],
   [FENCE_GAME, fenceGame],
   [CODE_GAME, codeGame],
+  [SYM_GAME, symGame],
 ];
 
 async function main() {

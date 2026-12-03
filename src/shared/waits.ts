@@ -21,6 +21,7 @@ import type { LinkView } from "./games/color-link/rules";
 import type { DivineView } from "./games/divine-test/rules";
 import type { FenceView } from "./games/loop-fence/rules";
 import type { CodeView } from "./games/secret-code/rules";
+import type { SymView } from "./games/symmetrical-puzzle/rules";
 import type { GradView } from "./games/gradation/rules";
 import type { FlagsView } from "./games/flags-around-the-world/rules";
 import type { HiddenView } from "./games/hidden-word/rules";
@@ -234,4 +235,10 @@ export function fenceWaits(view: Pick<FenceView, "you" | "phase" | "standings">)
 export function codeWaits(view: Pick<CodeView, "you" | "phase" | "seats">): boolean {
   if (view.you === null || view.phase !== "round") return false;
   return view.seats.some((seat) => seat.player === view.you && seat.safe === null && !seat.wrong && !seat.left);
+}
+
+/** 대칭 퍼즐: the game is played, and the player's own three puzzles have not passed. */
+export function symWaits(view: Pick<SymView, "you" | "phase" | "standings">): boolean {
+  if (view.you === null || view.phase !== "play") return false;
+  return view.standings.some((each) => each.player === view.you && each.done === null && !each.left);
 }
