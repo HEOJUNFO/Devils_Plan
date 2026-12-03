@@ -67,6 +67,10 @@ describe("finishOf", () => {
 
     expect(finishOf(message("count-cubes", view, [PEOPLE[0]]))).toBeNull();
     expect(finishOf(message("count-cubes", view, gone))).toBeNull();
+    // (so is a game of two won because the other left the room: the room places its two, and the record is not taken)
+    const won = { phase: "ended", you: 0, winner: 0, places: [{ player: 0, place: 1 }, { player: 1, place: 2 }], history: ended("forfeit") };
+    expect(finishOf(message("equation-traffic-light", won, gone))).toBeNull();
+    expect(finishOf(message("point-gomoku", won, gone))).toBeNull();
   });
 
   it("counts a game someone was away from at the end but had not left", () => {

@@ -221,8 +221,8 @@ export function isValidConfig(config: EqConfig): boolean {
 /** Where a game stands: the equations are being created, answers are waited for, or the game is over. */
 export type EqPhase = "create" | "guess" | "ended";
 
-/** Why a game is over: won, one of its two left, nobody left to go on with it, or nobody answering any more. */
-export type EqEnd = "played" | "left" | "abandoned" | "stalled";
+/** Why a game is over: won, won because the other of its two left the room, neither there, nobody left to go on with it, or nobody answering any more. */
+export type EqEnd = "played" | "forfeit" | "left" | "abandoned" | "stalled";
 
 /** One player's answer of a turn as it was shown; `null` twice for no answer in time. */
 export interface AnswerLine {
@@ -530,11 +530,15 @@ function stockEquation(state: EqState, config: EqConfig): string {
   return picked;
 }
 
-/** The game ended, where one of its two is not `there`. Returns `state` itself otherwise. */
+/** The game ended, where one of its two is not `there`: the one who stayed has won it (`"forfeit"`). Returns `state` itself otherwise. */
 export function closeIfLeft(state: EqState, there: (player: number) => boolean): EqState {
   if (state.phase === "ended" || state.players.every(there)) return state;
   const next = clone(state);
-  finish(next, "left");
+  const stayed = next.players.filter(there);
+  if (stayed.length === 1) {
+    next.winner = stayed[0];
+    finish(next, "forfeit");
+  } else finish(next, "left");
   return next;
 }
 
@@ -577,9 +581,9 @@ export function shiftClock(state: EqState, by: number): EqState {
   return { ...state, at: state.at + by, until: state.until === null ? null : state.until + by };
 }
 
-/** How a game that was won came out: the winner first, the other second. `null` while it is played, and for a game cut short. */
+/** How a game that was won came out, also where it was won because the other left: the winner first, the other second. `null` while it is played, and for a game cut short. */
 export function placesOf(state: Pick<EqState, "phase" | "ended" | "players" | "winner">): { player: number; place: number }[] | null {
-  if (state.phase !== "ended" || state.ended !== "played" || state.winner === null) return null;
+  if (state.phase !== "ended" || (state.ended !== "played" && state.ended !== "forfeit") || state.winner === null) return null;
   const winner = state.winner;
   return state.players.map((player) => ({ player, place: player === winner ? 1 : 2 })).sort((a, b) => a.place - b.place || a.player - b.player);
 }

@@ -455,12 +455,18 @@ describe("the rounds of 컬러 링크", () => {
 });
 
 describe("a game of 컬러 링크 that is cut short", () => {
-  it("ends when one of its two has left the room, or nobody is left to go on with it, and places nobody", () => {
+  it("is won by the one who stayed when the other of its two has left the room, and places nobody when neither is there or nobody is left to go on with it", () => {
     const state = game();
     expect(closeIfLeft(state, () => true)).toBe(state);
     const left = closeIfLeft(state, (player) => player === 0);
-    expect([left.phase, left.ended]).toEqual(["ended", "left"]);
-    expect(placesOf(left)).toBeNull();
+    expect([left.phase, left.ended, left.winner]).toEqual(["ended", "forfeit", 0]);
+    const neither = closeIfLeft(state, () => false);
+    expect([neither.phase, neither.ended, neither.winner]).toEqual(["ended", "left", null]);
+    expect(placesOf(neither)).toBeNull();
+    expect(placesOf(left)).toEqual([
+      { player: 0, place: 1 },
+      { player: 1, place: 2 },
+    ]);
     const given = abandon(state);
     expect([given.phase, given.ended]).toEqual(["ended", "abandoned"]);
     expect(abandon(given)).toBe(given);

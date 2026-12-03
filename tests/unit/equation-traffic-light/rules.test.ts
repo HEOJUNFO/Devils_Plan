@@ -439,13 +439,21 @@ describe("a turn of 수식 신호등", () => {
 });
 
 describe("a game of 수식 신호등 whose players are not there", () => {
-  it("ends when one of its two has left the room, and when it is given up", () => {
+  it("is won by the one who stayed when the other of its two has left the room, and ends with nobody placed when neither is there or it is given up", () => {
     const state = begun();
     expect(closeIfLeft(state, () => true)).toBe(state);
 
     const left = closeIfLeft(state, (player) => player === 1);
-    expect([left.phase, left.ended, left.until]).toEqual(["ended", "left", null]);
-    expect(placesOf(left)).toBeNull();
+    expect([left.phase, left.ended, left.until, left.winner]).toEqual(["ended", "forfeit", null, 1]);
+    expect(placesOf(left)).toEqual([
+      { player: 1, place: 1 },
+      { player: 0, place: 2 },
+    ]);
+    expect(closeIfLeft(left, () => false)).toBe(left);
+
+    const neither = closeIfLeft(state, () => false);
+    expect([neither.phase, neither.ended, neither.winner]).toEqual(["ended", "left", null]);
+    expect(placesOf(neither)).toBeNull();
 
     const given = abandon(state);
     expect([given.phase, given.ended]).toEqual(["ended", "abandoned"]);

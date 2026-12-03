@@ -135,8 +135,8 @@ export type JanggiPhase =
   | "show"
   | "ended";
 
-/** Why a game is over: the rounds were played, one of its two left, or nobody is left to go on with it. */
-export type JanggiEnd = "played" | "left" | "abandoned";
+/** Why a game is over: the rounds were played, the other of its two left the room (the one who stayed has won), neither there, or nobody is left to go on with it. */
+export type JanggiEnd = "played" | "forfeit" | "left" | "abandoned";
 
 /**
  * How a round came out: a great piece reached the square the other began
@@ -559,11 +559,15 @@ export function applyAction(state: JanggiState, player: number, action: JanggiAc
   return { ok: false, reason: "bad-action" };
 }
 
-/** The game ended, where one of its two is not `there`. Returns `state` itself otherwise. */
+/** The game ended, where one of its two is not `there`: the one who stayed has won it (`"forfeit"`). Returns `state` itself otherwise. */
 export function closeIfLeft(state: JanggiState, there: (player: number) => boolean): JanggiState {
   if (state.phase === "ended" || state.players.every(there)) return state;
   const next = clone(state);
-  finish(next, "left");
+  const stayed = next.players.filter(there);
+  if (stayed.length === 1) {
+    next.winner = stayed[0];
+    finish(next, "forfeit");
+  } else finish(next, "left");
   return next;
 }
 
@@ -637,7 +641,7 @@ export function shiftClock(state: JanggiState, by: number): JanggiState {
  * played, and for a game cut short.
  */
 export function placesOf(state: Pick<JanggiState, "phase" | "ended" | "players" | "winner">): { player: number; place: number }[] | null {
-  if (state.phase !== "ended" || state.ended !== "played") return null;
+  if (state.phase !== "ended" || (state.ended !== "played" && state.ended !== "forfeit")) return null;
   const winner = state.winner;
   if (winner === null) return state.players.map((player) => ({ player, place: 1 }));
   return state.players.map((player) => ({ player, place: player === winner ? 1 : 2 })).sort((a, b) => a.place - b.place || a.player - b.player);

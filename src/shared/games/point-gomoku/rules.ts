@@ -160,10 +160,11 @@ export type OmokPhase = "select" | "bet" | "ended";
 
 /**
  * Why a game is over: a line of five, both with as many lines at the same
- * time, no room left to mark spots, one of its two left, nobody left to go
- * on with it, or nobody playing any more.
+ * time, no room left to mark spots, the other of its two left the room
+ * (the one who stayed has won), neither there, nobody left to go on with it,
+ * or nobody playing any more.
  */
-export type OmokEnd = "played" | "level" | "full" | "left" | "abandoned" | "stalled";
+export type OmokEnd = "played" | "level" | "full" | "forfeit" | "left" | "abandoned" | "stalled";
 
 /** A round that was played. `bets` are in the order of `spots`. */
 export interface RoundLine {
@@ -501,11 +502,15 @@ function roomSpots(state: OmokState, config: OmokConfig): number[] {
   return picked;
 }
 
-/** The game ended, where one of its two is not `there`. Returns `state` itself otherwise. */
+/** The game ended, where one of its two is not `there`: the one who stayed has won it (`"forfeit"`). Returns `state` itself otherwise. */
 export function closeIfLeft(state: OmokState, there: (player: number) => boolean): OmokState {
   if (state.phase === "ended" || state.players.every(there)) return state;
   const next = clone(state);
-  finish(next, "left");
+  const stayed = next.players.filter(there);
+  if (stayed.length === 1) {
+    next.winner = stayed[0];
+    finish(next, "forfeit");
+  } else finish(next, "left");
   return next;
 }
 
@@ -556,7 +561,7 @@ export function shiftClock(state: OmokState, by: number): OmokState {
 export function placesOf(state: Pick<OmokState, "phase" | "ended" | "players" | "winner">): { player: number; place: number }[] | null {
   if (state.phase !== "ended") return null;
   if (state.ended === "level" || state.ended === "full") return state.players.map((player) => ({ player, place: 1 }));
-  if (state.ended !== "played" || state.winner === null) return null;
+  if ((state.ended !== "played" && state.ended !== "forfeit") || state.winner === null) return null;
   const winner = state.winner;
   return state.players.map((player) => ({ player, place: player === winner ? 1 : 2 })).sort((a, b) => a.place - b.place || a.player - b.player);
 }

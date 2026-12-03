@@ -153,11 +153,14 @@ describe("the bot of 포인트 오목", () => {
 });
 
 describe("a room of 포인트 오목 whose players come and go", () => {
-  it("ends when one of the two has left the room", () => {
+  it("is won by the one who stayed when the other of the two has left the room", () => {
     const two = started(2);
     const alone = omokHost.attend(two.session, { connected: new Set(["t0"]), seated: new Set(["t0"]) }, T0 + 4000);
-    expect([alone.state.phase, alone.state.ended]).toEqual(["ended", "left"]);
-    expect(omokHost.places?.(alone)).toBeNull();
+    expect([alone.state.phase, alone.state.ended]).toEqual(["ended", "forfeit"]);
+    expect([...(omokHost.places?.(alone) ?? [])].sort((a, b) => a.place - b.place)).toEqual([
+      { token: "t0", place: 1 },
+      { token: "t1", place: 2 },
+    ]);
   });
 
   it("stands still while none of its people is connected, with its clock where it stopped, and goes on when one is back", () => {

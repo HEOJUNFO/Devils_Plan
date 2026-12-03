@@ -89,7 +89,8 @@ const ko = {
   /** How a game ended, as the bar and the log say it. */
   ended: {
     played: "수식을 맞혀 끝",
-    left: "상대가 나가 끝",
+    forfeit: "상대가 나가 남은 쪽 승리",
+    left: "둘 다 나가 끝",
     abandoned: "이어갈 사람이 없어 끝",
     stalled: "아무도 답안을 내지 않아 끝",
   } as Record<EqEnd, string>,
@@ -254,7 +255,8 @@ const en: typeof ko = {
   refusedOther: "That cannot be done now",
   ended: {
     played: "Equation guessed",
-    left: "The opponent left",
+    forfeit: "Won: opponent left",
+    left: "Both left",
     abandoned: "Everyone left",
     stalled: "Nobody was answering",
   } as Record<EqEnd, string>,

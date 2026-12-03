@@ -484,12 +484,18 @@ describe("what a player of 포인트 오목 is shown", () => {
 });
 
 describe("a game of 포인트 오목 cut short", () => {
-  it("ends when one of the two is gone, and when nobody is left to go on with it", () => {
+  it("is won by the one who stayed when the other is gone, and ends with nobody placed when neither is there or nobody is left to go on with it", () => {
     const state = game();
     const left = closeIfLeft(state, (player) => player === 0);
-    expect([left.phase, left.ended]).toEqual(["ended", "left"]);
+    expect([left.phase, left.ended, left.winner]).toEqual(["ended", "forfeit", 0]);
+    const neither = closeIfLeft(state, () => false);
+    expect([neither.phase, neither.ended, neither.winner]).toEqual(["ended", "left", null]);
+    expect(placesOf(neither)).toBeNull();
     expect(closeIfLeft(state, () => true)).toBe(state);
-    expect(placesOf(left)).toBeNull();
+    expect(placesOf(left)).toEqual([
+      { player: 0, place: 1 },
+      { player: 1, place: 2 },
+    ]);
 
     const given = abandon(state);
     expect([given.phase, given.ended]).toEqual(["ended", "abandoned"]);

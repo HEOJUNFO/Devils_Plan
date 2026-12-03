@@ -97,7 +97,8 @@ const ko = {
   /** How a game ended, as the bar and the log say it. */
   ended: {
     played: "승부가 나 끝",
-    left: "상대가 나가 끝",
+    forfeit: "상대가 나가 남은 쪽 승리",
+    left: "둘 다 나가 끝",
     abandoned: "이어갈 사람이 없어 끝",
   } as Record<JanggiEnd, string>,
   /** A card's name: on a button, and as a sentence names it. */
@@ -281,7 +282,8 @@ const en: typeof ko = {
   refusedOther: "That cannot be done now",
   ended: {
     played: "Game decided",
-    left: "Your opponent left",
+    forfeit: "Won: opponent left",
+    left: "Both left",
     abandoned: "Nobody left to play on",
   },
   card: { rat: "Rat", horse: "Horse", monkey: "Monkey", elephant: "Elephant", giraffe: "Giraffe" },

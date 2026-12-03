@@ -106,7 +106,8 @@ const ko = {
   /** How a game ended, as the bar and the log say it. */
   ended: {
     played: "승부가 나 끝",
-    left: "상대가 나가 끝",
+    forfeit: "상대가 나가 남은 쪽 승리",
+    left: "둘 다 나가 끝",
     abandoned: "이어갈 사람이 없어 끝",
   } as Record<LinkEnd, string>,
   /** The column's heading, with the clock beside it. */
@@ -293,7 +294,8 @@ const en: typeof ko = {
   refusedOther: "That cannot be done now",
   ended: {
     played: "Game decided",
-    left: "Your opponent left",
+    forfeit: "Won: opponent left",
+    left: "Both left",
     abandoned: "Nobody left to play on",
   },
   heading: (round, phase) => `Round ${round}${phase === "choose" ? " · order" : phase === "place" ? " · placing" : phase === "prove" ? " · proof" : phase === "show" ? " · result" : ""}`,
