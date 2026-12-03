@@ -8,6 +8,7 @@ import {
   awaited,
   closeIfLeft,
   createGame,
+  drawable,
   CROSS,
   deadline,
   FENCE,
@@ -88,13 +89,37 @@ describe("starting 울타리 치기", () => {
 
   it("draws one puzzle by chance, the same for everyone", () => {
     const first = placesOfLevel(config.levels[0].id);
-    expect(first).toHaveLength(48);
+    expect(first).toHaveLength(144);
     expect(game([0, 1], 0).puzzle).toBe(first[0]);
-    expect(game([0, 1], 0.5).puzzle).toBe(first[24]);
-    expect(game([0, 1], 0.999).puzzle).toBe(first[47]);
+    expect(game([0, 1], 0.5).puzzle).toBe(first[72]);
+    expect(game([0, 1], 0.999).puzzle).toBe(first[143]);
     const state = game([0, 1, 2], 0.5);
     expect(viewFor(state, 0, config).puzzle).toEqual(viewFor(state, 2, config).puzzle);
-    expect(viewFor(state, 0, config).puzzle.clues.map((clue) => (clue === null ? "." : String(clue))).join("")).toBe(puzzles[first[24]].rows.join(""));
+    expect(viewFor(state, 0, config).puzzle.clues.map((clue) => (clue === null ? "." : String(clue))).join("")).toBe(puzzles[first[72]].rows.join(""));
+  });
+
+  it("draws from the puzzles of the level the room has not had, and once it has had them all from any but the latest", () => {
+    const level = config.levels[1].id;
+    const places = placesOfLevel(level);
+    expect(drawable(config, level)).toEqual(places);
+    expect(drawable(config, level, [places[3], places[0]])).toEqual(places.filter((_, at) => at !== 3 && at !== 0));
+    // (what the room had at another level takes nothing away)
+    expect(drawable(config, level, placesOfLevel(config.levels[0].id))).toEqual(places);
+    expect(drawable(config, level, places)).toEqual(places.slice(0, -1));
+    expect(drawable(config, level, [...places.slice(1), places[0]])).toEqual(places.slice(1));
+    // a level of one puzzle has that one to give, every time
+    const single = { puzzles: [config.puzzles[places[0]]] };
+    expect(drawable(single, level, [0])).toEqual([0]);
+    // the chance draws among those: the same chance, another puzzle, once the first has been had
+    const draw = (past: number[]): number => {
+      const created = createGame({ players: [0], now: T0, chance: 0, level, past }, config);
+      if (!created.ok) throw new Error(created.reason);
+      return created.state.puzzle;
+    };
+    expect(draw([])).toBe(places[0]);
+    expect(draw([places[0]])).toBe(places[1]);
+    expect(draw(places)).toBe(places[0]);
+    expect(draw([...places.slice(1), places[0]])).toBe(places[1]);
   });
 
   it("draws the puzzle from those of the level asked for, and gives the level's time", () => {

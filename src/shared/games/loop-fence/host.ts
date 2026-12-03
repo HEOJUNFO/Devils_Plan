@@ -81,6 +81,13 @@ export interface FenceSession {
   frozenAt: number | null;
   /** The state of the host's own random sequence, for the bots. */
   rng: number;
+  /**
+   * The puzzles the room's games before this one were on, the latest last,
+   * so that the next is one the room has not had (`drawable` in `rules.ts`).
+   * A level the room has been all through is taken out and starts over.
+   * Not there in a game stored before 2026-12-03.
+   */
+  past?: number[];
 }
 
 /** Why a game was not started or something asked of it was refused. */
@@ -200,6 +207,11 @@ function botActs(session: FenceSession, player: number, now: number): FenceSessi
   return result?.ok ? { ...session, state: result.state } : session;
 }
 
+/** The puzzles the games before `session` were on, as it stored them: none for a game stored before they were kept. */
+function pastOf(session: FenceSession): number[] {
+  return Array.isArray(session.past) ? session.past.filter((puzzle) => Number.isInteger(puzzle) && puzzle >= 0 && puzzle < config.puzzles.length) : [];
+}
+
 /** 울타리 치기, for a room to host. */
 export const fenceHost: GameHost<FenceSession, FenceHostRefusal> = {
   start(current, players: Candidate[], request: StartRequest, presence) {
@@ -218,9 +230,15 @@ export const fenceHost: GameHost<FenceSession, FenceHostRefusal> = {
       }
     }
     // the puzzle is drawn by the room's chance, from those of the level the room asks for (the game's variant)
+    // that the room's games before this one were not on: the game just over hands them on
+    const before = current === null ? [] : [...pastOf(current), current.state.puzzle];
     const drawn = nextRandom(seedFrom(request.seed ^ 0x1f83d9ab));
-    const created = createGame({ players: seats.map((seat) => seat.id), now: request.now, chance: drawn.value, level: request.variant }, config);
+    const created = createGame({ players: seats.map((seat) => seat.id), now: request.now, chance: drawn.value, level: request.variant, past: before }, config);
     if (!created.ok) return refuse(created.reason);
+    const level = levelIn(created.state, config).id;
+    const past = before.filter((puzzle) => puzzle !== created.state.puzzle);
+    // with this one the room has been through the level: its puzzles are forgotten, and the next is any but this
+    const through = config.puzzles.every((stored, puzzle) => stored.level !== level || puzzle === created.state.puzzle || past.includes(puzzle));
     seats.sort((a, b) => a.id - b.id);
     const session: FenceSession = {
       version: VERSION,
@@ -229,6 +247,7 @@ export const fenceHost: GameHost<FenceSession, FenceHostRefusal> = {
       startedAt: request.now,
       frozenAt: null,
       rng: drawn.state,
+      past: through ? past.filter((puzzle) => config.puzzles[puzzle]?.level !== level) : past,
     };
     return { ok: true, session: settle(session, presence, request.now) };
   },

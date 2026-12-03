@@ -74,6 +74,50 @@ describe("starting 울타리 치기 in a room", () => {
     expect([...drawn].every((puzzle) => puzzle >= 0 && puzzle < puzzles.length)).toBe(true);
   });
 
+  it("gives a room that plays again a puzzle it has not had at that level, and once it has had them all any but the last", () => {
+    const players = people(1);
+    const presence = all(players);
+    const level = puzzles.flatMap((stored, index) => (stored.level === "normal" ? [index] : []));
+    /** The game after `before`, which is played to its end first: one alone draws the fence and presses the buzzer. */
+    const next = (before: FenceSession | null, seed: number, variant = "normal"): FenceSession => {
+      const over = before === null ? null : passed(before, "t0", presence, T0);
+      const result = fenceHost.start(over, players, request({ seed, variant }), presence);
+      if (!result.ok) throw new Error(result.reason);
+      return result.session;
+    };
+    // (the same seed every time: with nothing kept of the games before, every one would be on the same puzzle)
+    let session = next(null, 5);
+    const had = [session.state.puzzle];
+    for (let game = 1; game < level.length; game++) {
+      session = next(session, 5);
+      had.push(session.state.puzzle);
+    }
+    expect([...had].sort((a, b) => a - b)).toEqual(level);
+    // through the level: it starts over, on any but the one just played, and again on none twice
+    const again = [];
+    for (let game = 0; game < level.length - 1; game++) {
+      session = next(session, 5);
+      again.push(session.state.puzzle);
+    }
+    expect(again[0]).not.toBe(had.at(-1));
+    expect(new Set(again).size).toBe(again.length);
+    expect(again.every((puzzle) => level.includes(puzzle))).toBe(true);
+    // a game at another level in between does not make the room forget this one's
+    let mixed = next(null, 9);
+    const first = mixed.state.puzzle;
+    mixed = next(mixed, 9, "hard");
+    expect(puzzles[mixed.state.puzzle].level).toBe("hard");
+    mixed = next(mixed, 9);
+    expect(mixed.state.puzzle).not.toBe(first);
+    expect(mixed.past).toEqual(expect.arrayContaining([first]));
+    // a game stored before the puzzles were kept, or with something else in their place, is still followed by one
+    const old = { ...passed(started(1).session, "t0", presence, T0), past: undefined };
+    expect(fenceHost.start(old, players, request({ seed: 5 }), presence).ok).toBe(true);
+    const odd = { ...old, past: [-1, 1.5, 99_999, "x"] as unknown as number[] };
+    const after = fenceHost.start(odd, players, request({ seed: 5 }), presence);
+    expect(after.ok && after.session.past).toEqual([old.state.puzzle]);
+  });
+
   it("draws a puzzle of the level the room chose, the game's variant, and gives that level's time", () => {
     for (const level of configJson.levels) {
       for (const seed of [1, 7919, 104_729]) {

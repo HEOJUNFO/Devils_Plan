@@ -140,11 +140,11 @@ describe("the puzzles the game comes with", () => {
   const LEVELS = Object.entries(levels);
   const within = (value: number, [from, to]: number[]): boolean => value >= from && value <= to;
 
-  it("are 48 boards for each of three levels, no two the same: seven squares by seven, and ten by ten for the hardest", () => {
+  it("are 144 boards for each of three levels, no two the same: seven squares by seven, and ten by ten for the hardest", () => {
     expect(LEVELS.map(([id, level]) => [id, level.width, level.height, level.many])).toEqual([
-      ["easy", 7, 7, 48],
-      ["normal", 7, 7, 48],
-      ["hard", 10, 10, 48],
+      ["easy", 7, 7, 144],
+      ["normal", 7, 7, 144],
+      ["hard", 10, 10, 144],
     ]);
     for (const [id, level] of LEVELS) {
       const drawn = read.filter(({ stored }) => stored.level === id);
@@ -181,7 +181,7 @@ describe("the puzzles the game comes with", () => {
       expect(within(grade.looks, level.looks), `${stored.level} looks ${grade.looks}`).toBe(true);
       expect(within(grade.deepest, level.deepest), `${stored.level} deepest ${grade.deepest}`).toBe(true);
     }
-    // (144 puzzles reasoned out: under a second here, and five on CI's machine before the grader went over only what a change touched)
+    // (432 puzzles reasoned out; 144 took under a second here, and five on CI's machine before the grader went over only what a change touched)
   }, 20_000);
 
   it("are harder level by level: an easy one takes five looks ahead at most, the others ten or more, the hardest twenty-two", () => {

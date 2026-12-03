@@ -250,11 +250,28 @@ function closeIfOver(state: FenceState, now?: number): void {
 }
 
 /**
- * Starts a game for `players` at `level`, on the puzzle of that level
- * `chance` (a number in [0, 1)) draws. With no level named, or one the game
- * has not, it is the first.
+ * The puzzles of `level` a room may be given next, by their places in
+ * `config.puzzles`, where `past` are the puzzles its games so far were on,
+ * the latest last: those of the level it has not had. Once it has had them
+ * all, every one of the level but the latest, so that no puzzle comes twice
+ * running.
  */
-export function createGame(start: { players: readonly number[]; now: number; chance: number; level?: string }, config: FenceConfig): { ok: true; state: FenceState } | { ok: false; reason: FenceStartRefusal } {
+export function drawable(config: Pick<FenceConfig, "puzzles">, level: string, past: readonly number[] = []): number[] {
+  const all = config.puzzles.flatMap((stored, index) => (stored.level === level ? [index] : []));
+  const fresh = all.filter((index) => !past.includes(index));
+  if (fresh.length > 0) return fresh;
+  const latest = past.at(-1);
+  return all.length > 1 ? all.filter((index) => index !== latest) : all;
+}
+
+/**
+ * Starts a game for `players` at `level`, on the puzzle of that level
+ * `chance` (a number in [0, 1)) draws from those the room has not had
+ * (`past`: the puzzles of its games so far, the latest last; see
+ * {@link drawable}). With no level named, or one the game has not, it is
+ * the first.
+ */
+export function createGame(start: { players: readonly number[]; now: number; chance: number; level?: string; past?: readonly number[] }, config: FenceConfig): { ok: true; state: FenceState } | { ok: false; reason: FenceStartRefusal } {
   if (!isValidConfig(config)) return { ok: false, reason: "bad-config" };
   if (!Array.isArray(start.players) || !start.players.every((player) => isWhole(player) && player >= 0)) return { ok: false, reason: "bad-players" };
   if (new Set(start.players).size !== start.players.length) return { ok: false, reason: "bad-players" };
@@ -262,7 +279,7 @@ export function createGame(start: { players: readonly number[]; now: number; cha
   if (start.players.length > config.maxPlayers) return { ok: false, reason: "too-many" };
   const players = [...start.players].sort((a, b) => a - b);
   const level = config.levels.find((each) => each.id === start.level) ?? config.levels[0];
-  const drawn = config.puzzles.flatMap((stored, index) => (stored.level === level.id ? [index] : []));
+  const drawn = drawable(config, level.id, start.past);
   const puzzle = drawn[Math.min(drawn.length - 1, Math.max(0, Math.floor((Number.isFinite(start.chance) ? start.chance : 0) * drawn.length)))];
   const sides = sidesOf(puzzleOf(config.puzzles[puzzle].rows) as Puzzle);
   return {
