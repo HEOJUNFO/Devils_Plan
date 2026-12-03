@@ -40,6 +40,22 @@ export function inLobby(viewers: readonly Looker[]): number {
   return peopleLooking(viewers.filter((viewer) => !viewer.peek).map((viewer) => viewer.from));
 }
 
+/** Whether someone can go over to `room` from the room they are in: it has a place. In a game or not: whoever comes in during one watches it. */
+export function mayMoveTo(room: Pick<RoomListing, "players" | "maxPlayers">): boolean {
+  return room.players < room.maxPlayers;
+}
+
+/**
+ * The room picked to go over to, `picked` by its code, as the list now has
+ * it: `null` where none was picked, where it is no longer among `rooms`
+ * (it emptied, or was taken off the list), and where it has filled since.
+ */
+export function pickedOf(rooms: readonly RoomListing[], picked: string | null): RoomListing | null {
+  if (picked === null) return null;
+  const room = rooms.find((each) => each.code === picked);
+  return room !== undefined && mayMoveTo(room) ? room : null;
+}
+
 /** What a room's page shows of the lobby. */
 export interface LobbySeen {
   /** How many people are looking at the list of rooms, as the directory tells it; `null` before it has. */

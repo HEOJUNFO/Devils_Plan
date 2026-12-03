@@ -62,8 +62,8 @@ export const NEWS: NewsDay[] = [
     date: "2026-12-03",
     lines: [
       {
-        ko: "방의 대기실에서 로비가 지금 어떤지 볼 수 있습니다. 화면 아래 줄 끝의 「로비 2명 · 다른 방 1개」가 방 목록을 보고 있는 사람 수와 열려 있는 다른 방의 수이고, 누르면 그 방들이 줄로 나옵니다(누구의 방인지, 어느 게임인지, 몇 명인지, 대기 중인지). 보기만 하는 것이라 방에서 나가지 않습니다. 대기실에 있는 사람은 로비의 사람 수에 세지 않습니다.",
-        en: `From a room's waiting room you can now see how the lobby stands. "Lobby 2 · 1 other room", at the end of the line under the screen, is how many people are looking at the list of rooms and how many other rooms are open; press it for a line on each of those rooms (whose it is, which game, how many are in it, whether it is waiting). It is only a look, and you stay in your room. People in a waiting room are not counted among those in the lobby.`,
+        ko: "방의 대기실에서 로비가 지금 어떤지 볼 수 있습니다. 화면 아래 줄 끝의 「로비 2명 · 다른 방 1개」가 방 목록을 보고 있는 사람 수와 열려 있는 다른 방의 수이고, 누르면 그 방들이 줄로 나옵니다(누구의 방인지, 어느 게임인지, 몇 명인지, 대기 중인지). 줄을 눌러 방을 고르고 「옮기기」를 누르면 지금 방에서 나가 그 방으로 들어갑니다. 고르지 않으면 보기만 하는 것이라 방에서 나가지 않습니다. 대기실에 있는 사람은 로비의 사람 수에 세지 않습니다.",
+        en: `From a room's waiting room you can now see how the lobby stands. "Lobby 2 · 1 other room", at the end of the line under the screen, is how many people are looking at the list of rooms and how many other rooms are open; press it for a line on each of those rooms (whose it is, which game, how many are in it, whether it is waiting). Press a line to pick that room, then "Move", to leave your room and go into it; with nothing picked it is only a look, and you stay where you are. People in a waiting room are not counted among those in the lobby.`,
       },
       {
         ko: `${FENCE.ko}: 판이 진행 중일 때 들어온 사람과 관전하는 사람도 기다리는 동안 같은 문제를 그려 볼 수 있습니다. 버저로 확인도 됩니다. 순위와 기록에는 들지 않고 다른 사람에게는 보이지 않으며, 그린 것은 그 화면에만 있어 페이지를 새로 고치면 지워집니다. 플레이어의 글을 받고 넣었습니다.`,

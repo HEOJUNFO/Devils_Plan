@@ -111,7 +111,13 @@ const ko = {
     full: "가득 참",
     /** Under the last row, when there are more rooms than the list holds. */
     more: (rooms: number) => `${rooms}개 더 있습니다.`,
-    hint: "보기만 합니다. 다른 방에 가려면 이 방에서 나가 로비에서 들어가세요.",
+    /** Under the rows while none is picked: what a press of one does. Nothing where there is no room to press. */
+    hint: "방을 누르면 그 방으로 옮길 수 있습니다.",
+    /** Under the rows once one is picked: what the button beside it does, and what it costs. */
+    picked: (host: string) => `${host}의 방으로 옮길까요? 이 방에서는 나갑니다.`,
+    /** The same of a room that is in a game. */
+    pickedPlaying: (host: string) => `${host}의 방은 게임 중입니다. 옮기면 이 방에서 나가고, 그 판이 끝날 때까지 관전합니다.`,
+    move: "옮기기",
     close: "닫기",
   },
   /** What players have written about the game, for whoever makes it: opened with `?inbox` and the key. */
@@ -777,7 +783,10 @@ const en: typeof ko = {
     playingFor: (minutes) => `${minutes} min in`,
     full: "Full",
     more: (rooms) => `${rooms} more.`,
-    hint: "To look, not to press. To go to another room, leave this one and join from the lobby.",
+    hint: "Press a room to move to it.",
+    picked: (host) => `Move to ${host}'s room? You will leave this one.`,
+    pickedPlaying: (host) => `${host}'s room is in a game. Moving leaves this room, and you watch until that game ends.`,
+    move: "Move",
     close: "Close",
   },
   inbox: {

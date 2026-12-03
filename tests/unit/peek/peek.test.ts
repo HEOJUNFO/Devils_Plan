@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RoomListing } from "../../../src/shared/directory";
 import { DEFAULT_GAME, GAME_IDS } from "../../../src/shared/games";
-import { PEEK_QUERY, PEEK_YES, asksToPeek, inLobby, lobbySeen, peekQuery } from "../../../src/shared/peek";
+import { PEEK_QUERY, PEEK_YES, asksToPeek, inLobby, lobbySeen, mayMoveTo, peekQuery, pickedOf } from "../../../src/shared/peek";
 
 /** A room waiting for players, changed by `overrides`. */
 function listing(code: string, overrides: Partial<RoomListing> = {}): RoomListing {
@@ -69,6 +69,37 @@ describe("inLobby", () => {
   it("is nobody when everyone is in a room", () => {
     expect(inLobby([{ from: "a", peek: true }])).toBe(0);
     expect(inLobby([])).toBe(0);
+  });
+});
+
+describe("mayMoveTo", () => {
+  it("is yes for a room with a place, waiting or in a game", () => {
+    expect(mayMoveTo(listing("AAAAA", { players: 3 }))).toBe(true);
+    expect(mayMoveTo(listing("AAAAA", { players: 3, playing: true }))).toBe(true);
+  });
+
+  it("is no for a room that is full", () => {
+    expect(mayMoveTo(listing("AAAAA", { players: 4 }))).toBe(false);
+  });
+});
+
+describe("pickedOf", () => {
+  const rooms = [listing("AAAAA"), listing("BBBBB", { players: 4 })];
+
+  it("is the room picked, as the list has it now", () => {
+    expect(pickedOf(rooms, "AAAAA")).toEqual(rooms[0]);
+  });
+
+  it("is nothing where none was picked", () => {
+    expect(pickedOf(rooms, null)).toBeNull();
+  });
+
+  it("is nothing for a room that is no longer on the list", () => {
+    expect(pickedOf(rooms, "CCCCC")).toBeNull();
+  });
+
+  it("is nothing for a room that has filled since it was picked", () => {
+    expect(pickedOf(rooms, "BBBBB")).toBeNull();
   });
 });
 

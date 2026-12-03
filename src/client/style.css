@@ -1503,6 +1503,51 @@ button.choice[aria-pressed="true"] {
   color: var(--dim);
 }
 
+/*
+ * A room's line is a button, as wide as the sheet and laid out as the line was: pressed, it is the room picked to go
+ * over to, and stands lit. One that is full cannot be pressed, and is as dim as the lobby's own list has it.
+ */
+#peek-list .peek-row {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  height: auto;
+  min-height: 15px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bone);
+  line-height: 15px;
+  text-align: left;
+}
+
+@media (hover: hover) {
+  #peek-list .peek-row:not(:disabled):hover {
+    background: var(--night);
+  }
+}
+
+#peek-list .peek-row[aria-pressed="true"] {
+  background: var(--night);
+  color: var(--amber);
+}
+
+#peek-list .peek-row:disabled {
+  color: var(--dim);
+}
+
+/* Under a finger a line is as tall as a button a finger can press. */
+:root.touch #peek-list .peek-row {
+  min-height: 24px;
+  align-items: center;
+}
+
+#peek-move[hidden] {
+  display: none;
+}
+
 /* The room's invitation as a QR code: a sheet over the waiting room, as wide as the code and its words need. The code is dark on light whatever the page's colours, and its modules are kept square and sharp at any size of the frame. */
 #qr-sheet {
   position: absolute;

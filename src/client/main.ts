@@ -17,7 +17,7 @@ import { PartySocket } from "partysocket";
 import { backTrail, FIRST, isKnown } from "../shared/back";
 import { BUILD, heldBack, outOfDate, type LoadWhy } from "../shared/build";
 import { minutesPlayed, newlyOpen, quickNext, quickPicks, roomsShown, type RoomListing, type Watching } from "../shared/directory";
-import { lobbySeen, type LobbySeen } from "../shared/peek";
+import { lobbySeen, mayMoveTo, pickedOf, type LobbySeen } from "../shared/peek";
 import { louder, pressing, titleFor, type Call } from "../shared/calling";
 import { gradeOf, shownMs, withSample, type LatencyConfig } from "../shared/latency";
 import { wordsAsPrompt, type StoredWord } from "../shared/feedback";
@@ -293,6 +293,8 @@ const roomLinks = el<HTMLElement>("room-links");
 const peekSheet = el<HTMLElement>("peek-sheet");
 const peekPeople = el<HTMLElement>("peek-people");
 const peekList = el<HTMLUListElement>("peek-list");
+const peekHint = el<HTMLElement>("peek-hint");
+const peekMove = el<HTMLButtonElement>("peek-move");
 const tallySheet = el<HTMLElement>("tally-sheet");
 const tallyShare = el<HTMLButtonElement>("tally-share");
 const tallyList = el<HTMLUListElement>("tally-list");
@@ -389,7 +391,7 @@ function writeWords(): void {
     ["qr-close", WORDS.qr.close],
     ["peek-open", WORDS.peek.open],
     ["peek-title", WORDS.peek.title],
-    ["peek-hint", WORDS.peek.hint],
+    ["peek-move", WORDS.peek.move],
     ["peek-close", WORDS.peek.close],
     ["tally-when", WORDS.tally.when],
     ["inbox-title", wantNumbers ? WORDS.numbers.title : WORDS.inbox.title],
@@ -4898,9 +4900,27 @@ function renderPeek(): void {
   if (!peekSheet.hidden) fillPeek();
 }
 
-/** Writes the sheet of the lobby: who is looking at the list of rooms, and a line for each other room on it. */
+/** The room picked on the sheet of the lobby to go over to, by its code; `null` for none. Let go of when the sheet is put away. */
+let peekPicked: string | null = null;
+
+/**
+ * Writes the sheet of the lobby: who is looking at the list of rooms, and a
+ * line for each other room on it. A room with a place is a button: pressed,
+ * it is the room picked, and the sheet then says what going over to it does,
+ * with the button that does it. A room that fills or goes while it is picked
+ * is picked no longer.
+ */
 function fillPeek(): void {
   const seen = peekSeen();
+  const picked = seen === null ? null : pickedOf(seen.rooms, peekPicked);
+  peekPicked = picked?.code ?? null;
+  // the keys stay where they were: on the row they were on, or on the button that is about to go
+  const focused = document.activeElement instanceof HTMLElement && peekList.contains(document.activeElement) ? document.activeElement.dataset.code : undefined;
+  const onMove = document.activeElement === peekMove;
+  peekMove.hidden = picked === null;
+  if (onMove && picked === null) el<HTMLButtonElement>("peek-close").focus({ preventScroll: true });
+  peekHint.textContent =
+    picked !== null ? (picked.playing ? WORDS.peek.pickedPlaying(picked.host) : WORDS.peek.picked(picked.host)) : seen !== null && seen.rooms.some(mayMoveTo) ? WORDS.peek.hint : "";
   if (seen === null) {
     peekPeople.textContent = WORDS.peek.loading;
     peekList.replaceChildren();
@@ -4910,7 +4930,19 @@ function fillPeek(): void {
   peekPeople.textContent = seen.people === null ? rooms : `${WORDS.peek.people(seen.people.count, seen.people.more)} · ${rooms}`;
   const now = Date.now();
   const rows = seen.rooms.map((listing) => {
-    const row = document.createElement("li");
+    const item = document.createElement("li");
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "peek-row";
+    row.dataset.code = listing.code;
+    row.disabled = !mayMoveTo(listing);
+    row.setAttribute("aria-pressed", String(listing.code === peekPicked));
+    row.addEventListener("click", () => {
+      // pressed again, it is picked no longer
+      peekPicked = peekPicked === listing.code ? null : listing.code;
+      fillPeek();
+    });
+    item.append(row);
     const name = document.createElement("span");
     name.textContent = WORDS.peek.row(listing.host, GAMES[listing.game].title[lang]);
     const state = document.createElement("span");
@@ -4921,7 +4953,7 @@ function fillPeek(): void {
     // a room nobody can come into and play in now is said more quietly, as on the lobby's own list
     if (listing.playing || full) state.className = "busy";
     row.append(name, state);
-    return row;
+    return item;
   });
   if (seen.more > 0) {
     const more = document.createElement("li");
@@ -4930,11 +4962,28 @@ function fillPeek(): void {
     rows.push(more);
   }
   peekList.replaceChildren(...rows);
+  if (focused !== undefined) peekList.querySelector<HTMLElement>(`[data-code="${focused}"]`)?.focus({ preventScroll: true });
+}
+
+/**
+ * Goes over to the room picked on the sheet of the lobby: out of this room,
+ * as its own button leaves it, and into that one, as a press on its row in
+ * the lobby goes in. Whatever turns the player away there (the room filled
+ * meanwhile, or is gone) leaves them in the lobby with what it says.
+ */
+function moveToPicked(): void {
+  const seen = peekSeen();
+  const picked = seen === null ? null : pickedOf(seen.rooms, peekPicked);
+  if (picked === null) return fillPeek();
+  leaveRoom();
+  joinRoom(picked.code, "list");
 }
 
 /** Opens the sheet of the lobby over the waiting room, or puts it away. */
 function showPeek(open: boolean): void {
   if (!open || peekOpen.hidden) {
+    // nothing stays picked under a sheet that is put away
+    peekPicked = null;
     if (peekSheet.hidden) return;
     // the keys go back to the link that opened the sheet, where it is still there
     const within = peekSheet.contains(document.activeElement);
@@ -4957,6 +5006,7 @@ function showPeek(open: boolean): void {
 
 peekOpen.addEventListener("click", () => showPeek(peekSheet.hidden === true));
 el<HTMLButtonElement>("peek-close").addEventListener("click", () => showPeek(false));
+peekMove.addEventListener("click", moveToPicked);
 
 copyButton.addEventListener("click", () => {
   const invited = currentView !== null && isGameId(currentView.game) ? currentView.game : null;
