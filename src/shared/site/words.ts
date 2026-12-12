@@ -104,6 +104,15 @@ const ko = {
     howMany: "몇 명이 하나요?",
     howManyAnswer: (each: string) => `게임마다 다릅니다: ${each}.`,
     alone: (names: string) => `혼자서도 시작할 수 있는 게임: ${names}.`,
+    /**
+     * What a player wrote to ask (2026-12-10): there is nobody in the lobby to play with. The answer is what the
+     * site has for that: a room that waits on the list, the link, the hour people gather at (`meet.ts`), and the
+     * games one player can start (`alone`, their names; none, and that sentence is left out).
+     */
+    nobody: (alone: string): readonly [string, string] => [
+      "로비에 아무도 없으면 어떻게 하나요?",
+      `공개 방을 만들어 그 안에서 기다리면, 로비에 온 사람이 목록에서 보고 들어옵니다. 대기실의 초대 링크를 친구에게 보내도 됩니다. 로비의 방 목록 위에는 다음 모임 시간이 적혀 있습니다: 그 시간에 그 게임을 하려는 사람들이 모입니다.${alone === "" ? "" : ` 기다리는 동안 혼자서도 시작할 수 있는 게임: ${alone}.`}`,
+    ],
     phone: ["휴대폰에서도 되나요?", "네. 휴대폰에서는 손가락으로, 컴퓨터에서는 마우스와 키보드로 합니다. 휴대폰은 세로로 들어도 되고, 가로로 돌리면 화면이 더 커집니다."],
   },
   game: {
@@ -189,6 +198,10 @@ const en: typeof ko = {
     howMany: "How many players does it take?",
     howManyAnswer: (each: string) => `It depends on the game: ${each}.`,
     alone: (names: string) => `Games one player can start alone: ${names}.`,
+    nobody: (alone: string): readonly [string, string] => [
+      "What if nobody is in the lobby?",
+      `Make a public room and wait in it: whoever comes to the lobby sees it on the list and can join. You can also send a friend the invite link from the waiting room. Over the list of rooms, the lobby shows the time of the next meet-up, when players gather for that game.${alone === "" ? "" : ` While you wait, one player can start these alone: ${alone}.`}`,
+    ],
     phone: ["Does it work on a phone?", "Yes. On a phone you play with a finger; on a computer, with a mouse and a keyboard. A phone can be held upright, and turned sideways the screen is larger."],
   },
   game: {

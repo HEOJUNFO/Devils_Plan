@@ -178,12 +178,22 @@ describe("the pages a search engine reads", () => {
     for (const game of GAME_IDS) expect(one(file(`${gamePath("ko", game).slice(1)}index.html`), /<p class="lead">([^<]*)<\/p>/)).toContain("시즌 3");
   });
 
+  it.each(LANGS)("the page about the games in %s answers what to do with nobody in the lobby, with the games one player can start", (lang) => {
+    const body = file(`${lang}/index.html`);
+    const alone = GAME_IDS.filter((game) => GAMES[game].minPlayers === 1).map((game) => GAMES[game].title[lang]);
+    const [asked, answer] = SITE_WORDS[lang].home.nobody(alone.join(", "));
+
+    expect(alone.length).toBeGreaterThan(0);
+    expect(body).toContain(`<h3>${escapeHtml(asked)}</h3>\n<p>${escapeHtml(answer)}</p>`);
+    for (const name of alone) expect(answer).toContain(name);
+  });
+
   it.each(LANGS)("the page about the games in %s gives its questions as structured data, each as the page shows it", (lang) => {
     const body = file(`${lang}/index.html`);
     const graph = JSON.parse(one(body, /<script type="application\/ld\+json">(.*?)<\/script>/))["@graph"] as { "@type": string; mainEntity?: { name: string; acceptedAnswer: { text: string } }[] }[];
     const asked = graph.find((node) => node["@type"] === "FAQPage")?.mainEntity ?? [];
 
-    expect(asked.length).toBeGreaterThanOrEqual(4);
+    expect(asked.length).toBeGreaterThanOrEqual(5);
     for (const question of asked) {
       expect(body).toContain(`<h3>${escapeHtml(question.name)}</h3>\n<p>${escapeHtml(question.acceptedAnswer.text)}</p>`);
     }

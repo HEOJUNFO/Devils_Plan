@@ -500,8 +500,16 @@ const ko = {
     team: (team: number) => `팀 ${team}`,
   },
   bar: {
-    /** The lobby's one line, while others are in the lobby too: how many besides the reader, and "or more" past the most that is counted. With nobody else there is no line: the form says what to do. */
+    /** The lobby's one line, while others are in the lobby too: how many besides the reader, and "or more" past the most that is counted. */
     others: (count: number, more: boolean) => `지금 로비에 다른 사람 ${count}명${more ? " 이상" : ""}. 공개 방을 만들어 보세요.`,
+    /**
+     * The lobby's first line for the only one looking at a list with no room on it (`aloneInLobby`). Under it
+     * are the names of the games one player can start, which this leads into. It does not say that nobody
+     * else is there: people are counted by address (`peopleLooking`), and two on one network are one. That
+     * second line ends short of the button in the corner under a finger: 392 px, and the three names in
+     * English are 386.
+     */
+    quiet: "로비가 조용할 때 혼자서도 시작할 수 있는 게임:",
     rules: "규칙 보기",
     close: "닫기",
   },
@@ -1041,6 +1049,7 @@ const en: typeof ko = {
   bar: {
     others: (count, more) =>
       `${more ? `${count}+ others are` : count === 1 ? "1 other is" : `${count} others are`} here now. A public room lets them join.`,
+    quiet: "When the lobby is quiet, one player can start these alone:",
     rules: "Rules",
     close: "Close",
   },

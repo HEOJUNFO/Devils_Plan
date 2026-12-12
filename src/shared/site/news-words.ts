@@ -61,6 +61,15 @@ const SPOT = name("spot-the-difference");
 /** The days, newest first. */
 export const NEWS: NewsDay[] = [
   {
+    date: "2026-12-12",
+    lines: [
+      {
+        ko: `로비에 다른 사람도 열린 방도 없을 때, 로비 아래 줄이 혼자서도 시작할 수 있는 게임(${RECT.ko}, ${CUBES.ko}, ${FENCE.ko})을 적어 줍니다. 게임 소개 페이지의 「자주 묻는 질문」에는 "로비에 아무도 없으면 어떻게 하나요?"가 생겼습니다: 공개 방에서 기다리기, 초대 링크, 모임 시간. 플레이어의 글을 받고 넣었습니다.`,
+        en: `When nobody else is in the lobby and no room is open, the line under the lobby names the games one player can start alone (${RECT.en}, ${CUBES.en}, ${FENCE.en}). The Questions on the page about the games now answer "What if nobody is in the lobby?": waiting in a public room, the invite link, the meet-up times. Added after a player wrote in.`,
+      },
+    ],
+  },
+  {
     date: "2026-12-03",
     lines: [
       {

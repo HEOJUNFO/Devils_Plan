@@ -81,6 +81,16 @@ export interface Watching {
   more: boolean;
 }
 
+/**
+ * Whether whoever reads the list is by themselves with nothing to go into:
+ * the only one looking at it (`watching`, the reader among them) and no room
+ * of any game on it (`rooms`). `null` is what has not been told yet: nothing
+ * is said of a lobby not heard of.
+ */
+export function aloneInLobby(watching: Watching | null, rooms: number | null): boolean {
+  return watching !== null && rooms !== null && watching.count <= 1 && !watching.more && rooms === 0;
+}
+
 /** What is told of `viewers` people looking at the list (`DirectoryConfig.watchingMost`). */
 export function watchingOf(viewers: number, config: DirectoryConfig): Watching {
   const count = Math.max(0, Math.min(viewers, config.watchingMost));

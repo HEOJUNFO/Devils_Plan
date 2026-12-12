@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  aloneInLobby,
   beyondLimit,
   countRooms,
   isStale,
@@ -729,6 +730,23 @@ describe("watchingOf", () => {
 
     expect(watchingOf(config.watchingMost + 1, config)).toEqual({ count: config.watchingMost, more: true });
     expect(watchingOf(config.watchingMost + 50, config)).toEqual({ count: config.watchingMost, more: true });
+  });
+});
+
+describe("aloneInLobby", () => {
+  it("is so for the only one looking at a list with no room on it", () => {
+    expect(aloneInLobby({ count: 1, more: false }, 0)).toBe(true);
+  });
+
+  it("is not so while anyone else is looking, or while there is a room to go into", () => {
+    expect(aloneInLobby({ count: 2, more: false }, 0)).toBe(false);
+    expect(aloneInLobby({ count: 1, more: true }, 0)).toBe(false);
+    expect(aloneInLobby({ count: 1, more: false }, 1)).toBe(false);
+  });
+
+  it("is not said of a lobby that has not been heard of yet", () => {
+    expect(aloneInLobby(null, 0)).toBe(false);
+    expect(aloneInLobby({ count: 1, more: false }, null)).toBe(false);
   });
 });
 

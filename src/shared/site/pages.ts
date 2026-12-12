@@ -263,7 +263,7 @@ function homePage(lang: Lang, built: Built): string {
   const alone = GAME_IDS.filter((game) => GAMES[game].minPlayers === 1).map((game) => GAMES[game].title[lang]);
   const howMany = home.howManyAnswer(each) + (alone.length > 0 ? ` ${home.alone(alone.join(", "))}` : "");
   const names = GAME_IDS.map((game) => GAMES[game].title[lang]).join(", ");
-  const questions: (readonly string[])[] = [home.online(count, names), home.free, [home.howMany, howMany], home.phone];
+  const questions: (readonly string[])[] = [home.online(count, names), home.free, [home.howMany, howMany], home.nobody(alone.join(", ")), home.phone];
   const main = `<h1>${escapeHtml(home.heading(count))}</h1>
 <p class="lead">${escapeHtml(home.lead(count))}</p>
 <p class="act"><a class="button" href="${playPath(lang)}">${escapeHtml(words.frame.play)}</a></p>

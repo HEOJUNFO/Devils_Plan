@@ -16,7 +16,7 @@ import { takeWaiting, watchFaults } from "./fault";
 import { PartySocket } from "partysocket";
 import { backTrail, FIRST, isKnown } from "../shared/back";
 import { BUILD, heldBack, outOfDate, type LoadWhy } from "../shared/build";
-import { minutesPlayed, newlyOpen, quickNext, quickPicks, roomsShown, type RoomListing, type Watching } from "../shared/directory";
+import { aloneInLobby, minutesPlayed, newlyOpen, quickNext, quickPicks, roomsShown, type RoomListing, type Watching } from "../shared/directory";
 import { lobbySeen, mayMoveTo, pickedOf, type LobbySeen } from "../shared/peek";
 import { louder, pressing, titleFor, type Call } from "../shared/calling";
 import { gradeOf, shownMs, withSample, type LatencyConfig } from "../shared/latency";
@@ -1373,15 +1373,25 @@ function setBar(first: string, second: string, withRules: boolean): void {
   lightRules();
 }
 
+/** The names of the games one player can start, as the lobby lists them to someone who is there alone. */
+const SOLO_GAMES = GAME_IDS.filter((game) => GAMES[game].minPlayers === 1)
+  .map((game) => GAMES[game].title[lang])
+  .join(", ");
+
 /**
- * The lobby's line under the frame. While others are looking at the list
+ * The lobby's lines under the frame. While others are looking at the list
  * too, it says how many: two people each waiting for a room to appear do not
- * know of each other otherwise, and neither makes one. With nobody else it
- * says nothing: what to do is said once, over the form.
+ * know of each other otherwise, and neither makes one. To the only one
+ * there, with no room on the list either, it names the games one player
+ * can start: a player wrote to ask what there is to do then (2026-12-10).
+ * Alone with rooms to go into, it says nothing.
  */
 function lobbyBar(): void {
   const others = watching === null ? 0 : watching.count - 1;
-  setBar(others >= 1 && watching !== null ? WORDS.bar.others(others, watching.more) : "", "", false);
+  const rooms = roomsSent === null ? null : roomsShown(roomsSent.rooms, roomsSent.counts, null).total;
+  if (others >= 1 && watching !== null) setBar(WORDS.bar.others(others, watching.more), "", false);
+  else if (SOLO_GAMES !== "" && aloneInLobby(watching, rooms)) setBar(WORDS.bar.quiet, SOLO_GAMES, false);
+  else setBar("", "", false);
   lobbyBarShown = true;
 }
 
@@ -2147,6 +2157,8 @@ function renderRooms(): void {
     pick.count.textContent = rooms === null ? "" : WORDS.rooms.count(rooms);
     pick.count.className = rooms === 0 ? "game-count none" : "game-count";
   }
+  // the lobby's lines under the frame go by whether there is a room on the list
+  if (lobbyBarShown) lobbyBar();
 }
 
 /** Starts listening to the list of rooms, if not already. */
