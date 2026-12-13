@@ -6,16 +6,16 @@ description: |
   Skip for: backend, infra/scripts, tooling, tests, and copy/value-only tweaks (text, color, spacing, a prop). Canvas drawing, game rules and netcode are outside its scope.
 ---
 
-## Devils_Plan local rules (installed 2026-11-16; they win over the upstream body)
+## Devils_Plan local rules (installed 2026-11-16, upstream synced 2026-12-14; they win over the upstream body)
 
-Copied from upstream `GoogleChrome/modern-web-guidance` `4dd9683` (v1.0.0, skill-version `2026_11_09-5bcc021b`, Apache-2.0). Local changes are the frontmatter description, this block, and three command lines in the body (`npx -y` → `DISABLE_TELEMETRY=1 npx -y`).
+Copied from upstream `GoogleChrome/modern-web-guidance` `583b65a` (v1.0.4, skill-version `2026_12_03-43a3eefc`, Apache-2.0). Local changes are the frontmatter description, this block, and three command lines in the body (`npx -y` → `DISABLE_TELEMETRY=1 npx -y`).
 
 - **The role is platform facts**: which DOM/CSS/JS API, which fallback, for the DOM shell around the canvas in `src/client` (lobby, chat, sheets, touch, storage, voice). Canvas drawing, game rules and netcode stay with the design docs and `.claude/rules/`.
 - **Every command runs as `DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest …`.** Without the prefix the search query, guide id and agent name are sent to Google (CLI `isTelemetryEnabled`). Queries are generic nouns, 2 to 5 words (`light dismiss dialog`); game, room and file names stay out of them.
 - The Project Rules in `CLAUDE.md` win over any guide: every sentence a player reads lives in the `words.ts` beside the screen in Korean and English, only what was touched is checked, a screen is looked at with ego-browser or browser-skill.
 - Players are on phones, so the upstream default stands: Baseline Widely available needs no fallback, anything else keeps the guide's fallback. `.mwgrc` and `set-allow-*` only after asking the user.
 - A new dependency or polyfill is proposed in one line first; `legacy-scan` is the flow for an explicit whole-codebase modernization ask.
-- The Step 4 disclosure (`### Modern Web Guidance`) is written in Korean, one line per applied guide.
+- The Step 3 attribution line (the mention that a guide shaped the code) is written in Korean.
 - Upstream `guides/` (2.3MB) is not vendored: the CLI serves the same text through `retrieve`.
 
 # Modern Web Guidance
@@ -26,23 +26,23 @@ Search and retrieve standardized modern web best practices at the **start** of i
 
 ### Step 1. Search Use Cases
 
-Run `modern-web-guidance` directly with `npx` using a **2–5 word action-oriented query** for a **single web platform capability or UI pattern**:
+Run `modern-web-guidance` directly with `npx` using a **2–5 word action-oriented English query** for a **single web platform capability or UI pattern**:
 - **Keep queries focused and generic**: Describe the user-visible capability (`<verb> + <UI/platform object>`, optionally paired with the target HTML/CSS/JS feature name if known). Omit framework/library names (`React`, `Vue`, `Tailwind`, etc.) and app/domain nouns (product, route, or component/file names). Split multi-feature tasks into separate `search` calls.
 - **Name implied UI primitives**: When the user's prompt expresses intent without naming the UI primitive (e.g. "confirm first", "delete with confirmation", "pick a date"), translate the domain intent into the implied UI component or platform mechanism (e.g. search `"confirmation modal dialog"` or `"confirm dialog"` rather than `"confirm destructive action"`, or `"date picker input"` rather than `"pick a date"`).
 - **Example**: Search `"light dismiss dialog"` or `"responsive data table"`, **not** `"dialog"` (too terse), `"responsive table dark mode"` (compound — split into two searches), or `"close React settings modal on outside click"` (framework/app noise).
 
 ```sh
-DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest search "<query>" --skill-version 2026_11_09-5bcc021b
+DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest search "<query>" --skill-version 2026_12_03-43a3eefc
 ```
 
 > **Note**: Returns `[{ "id", "description" }, ...]`. Judge results by their `description` fields:
 > - **Match found**: Call `retrieve` directly—do not also run `list`.
-> - **Weak or empty results**: If `search` returns `[]` or unrelated descriptions, **rephrase `search` once** using the concrete HTML/CSS/UI component noun or synonym (e.g., `dialog`, `modal`, `popover`, `table`, `form`) before falling back to `list` (or use `list` once for broad UI audits).
+> - **Weak or empty results**: If `search` returns `[]` or unrelated descriptions, **rephrase `search` once** using the concrete HTML/CSS/UI component noun or synonym (e.g., `dialog`, `modal`, `popover`, `table`, `form`) before falling back to `list --categories` to see categories, then `list -c <name>` for a slice (or use `list` once for broad UI audits).
 > - **Topic not covered**: If no `description` matches after rephrasing, proceed without retrieving unrelated guides.
 
 ### Step 2. Retrieve Best Practices
 
-Once you have relevant `id`(s) from the search results, call `retrieve` to get the full guide(s)—including both specific use-case guides that match your task and any broader discipline guide (e.g., `html`, `css`, `forms`, `accessibility`, `color`, `performance`, `security`) that applies. You can pass multiple IDs separated by commas.
+Once you have relevant `id`(s) from the search results, call `retrieve` to get the full guide(s)—including both specific use-case guides that match your task and any broader discipline guide (e.g., `html`, `css`, `js`, `forms`, `accessibility`, `color`, `performance`, `security`) that applies. You can pass multiple IDs separated by commas.
 
 ```sh
 DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest retrieve "<id>"
@@ -50,20 +50,13 @@ DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest retrieve "<id>"
 
 If `retrieve` saves large output (> 9.5 KB) to a temporary file to prevent truncation, read that file path in full using your file-reading tool (reading remaining line ranges if needed)—do not use `cat` or `head`.
 
-### Step 3. Verify Guidance Compliance
+### Step 3. Verify & Summarize
 
-When generating or modifying code, cross-check the implementation against the retrieved guide before concluding:
+Before concluding, cross-check your implementation against the retrieved guide(s):
 - **Applicable Guidance & Fallbacks**: Ensure the relevant modern patterns and necessary fallback strategies from the guide are correctly applied, without forcing unrequested features.
 - **Task Fulfillment**: Confirm that the implementation fully satisfies the user's request.
+- **Attribution**: When retrieved guides shaped your code, weave a brief, one-line mention of **Modern Web Guidance** into your summary (skip headings, footers, guide slugs, detailed CSS/API rundowns, and follow-up repeats).
 - Do not run `legacy-scan`; it's for detecting legacy patterns to modernize, not this.
-
-### Step 4. Disclose Skill Usage
-
-When you consult `modern-web-guidance` for a task, end the response where you deliver those changes with a `### Modern Web Guidance` section:
-- **When retrieved guides shaped your code**: Write **one** bullet (1–2 sentences, ≤75 words) per newly applied `<id>` in first-person voice explaining the non-obvious implementation choices, CSS/API overrides, or fallbacks `<id>` required and the pitfall it prevented, anchored by a short verbatim quote of that specific rule or gotcha (never the guide's intro overview):
-  `- **\`<id>\`**: <Non-obvious APIs, overrides, or fallbacks applied and the pitfall prevented> ("<short verbatim quote of the specific rule or gotcha>").`
-  - **Never** guess `<id>`s or quotes from memory after context compaction (re-run `search`/`retrieve` if needed), and credit **only** guide-backed changes from the current turn.
-- **When searched/listed in this turn but zero guides applied**: Write one first-person sentence naming which topics or guides you checked in `modern-web-guidance` and why none applied (omit if any guide applied).
 
 ## Alternative flow: Modernize an existing codebase
 

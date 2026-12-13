@@ -12,7 +12,7 @@ browser. The studio framework (agents, skills, hooks, rules) is in `.claude/`.
 - **Web platform lookup**: before new or restructured browser-platform code
   in `src/client` (DOM, CSS, forms, chat input, touch, storage), search
   `/modern-web-guidance` first for the current API and its fallback
-  (GoogleChrome/modern-web-guidance 4dd9683, Apache-2.0). Commands run as
+  (GoogleChrome/modern-web-guidance 583b65a v1.0.4, Apache-2.0). Commands run as
   `DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest …`; without the
   prefix the query goes to Google. `.claude/skills/modern-web-guidance`
 
