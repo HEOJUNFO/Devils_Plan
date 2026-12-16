@@ -61,6 +61,15 @@ const SPOT = name("spot-the-difference");
 /** The days, newest first. */
 export const NEWS: NewsDay[] = [
   {
+    date: "2026-12-16",
+    lines: [
+      {
+        ko: `${HIDDEN.ko}의 기다리는 시간이 짧아졌습니다. 힌트를 내는 시간은 5분 15초에서 2분 30초로, 답을 적는 시간은 1분 45초에서 1분으로 줄었습니다.`,
+        en: `There is less waiting in ${HIDDEN.en}: the word setter has 2 minutes 30 seconds to give clues, down from 5 minutes 15 seconds, and the others have 1 minute to answer, down from 1 minute 45 seconds.`,
+      },
+    ],
+  },
+  {
     date: "2026-12-12",
     lines: [
       {

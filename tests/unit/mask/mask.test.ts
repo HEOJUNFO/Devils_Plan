@@ -67,6 +67,7 @@ describe("the words the site covers", () => {
       "러시안 룰렛 네모 세기 잔디 깔기 큐브 세기 기억 포커 무거운 13 미스터리 거래소",
       "안녕하세요 잘했어요 고마워요 미안해요 잠깐만요 가요 앗 수고했어요",
       "한번 해보지 뭐, 자지 말고 시발점에서 만나",
+      "ㅈㄴㄱㄷ 인사하고 감",
       "Russian Roulette, Count the Rectangles, Lay the Grass, Memory Poker, Mystery Stock Market",
       "hello nice thanks sorry wait go oops gg, class of grapes in Scunthorpe, shiitake",
     ];
