@@ -61,6 +61,15 @@ const SPOT = name("spot-the-difference");
 /** The days, newest first. */
 export const NEWS: NewsDay[] = [
   {
+    date: "2026-12-21",
+    lines: [
+      {
+        ko: `${HIDDEN.ko}의 규칙에 한 줄을 더했습니다. 채팅에서 추측을 말하거나 서로 상의해도 됩니다. 방송에서도 그렇게 했고, 이를 막는 규칙은 없습니다.`,
+        en: `The rules of ${HIDDEN.en} say one thing more: players may say their guesses in the chat and talk them over. The show's players did, and no rule is against it.`,
+      },
+    ],
+  },
+  {
     date: "2026-12-16",
     lines: [
       {
